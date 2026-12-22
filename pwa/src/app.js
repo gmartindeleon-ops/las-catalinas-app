@@ -62,7 +62,7 @@ onAuthStateChanged(auth,async u=>{
  let p;try{p=await getDoc(doc(fs,'usuarios',u.uid))}catch(x){pantallaIngreso('No se pudo leer tu perfil. Revisá la conexión.');return}
  if(!p.exists()||p.data().activo===false){await signOut(auth);pantallaIngreso('Tu usuario no tiene un perfil activo. Pedíselo a Matías.');return}
  const d=p.data();uidActual=u.uid;botonPin();window.LC_PERFIL={uid:u.uid,...d};ocultarIngreso();
- window.setUser?.({nombre:d.nombre,perfil:d.perfil,camioneta:d.camioneta||''});
+ window.setUser?.({nombre:d.nombre,perfil:d.perfil,perfiles:Array.isArray(d.perfiles)&&d.perfiles.length?d.perfiles:[d.perfil],camioneta:d.camioneta||''});
  if(!listo){listo=true;window.__lcReadyR?.(api)}
 });
 window.LC_AUTH={salir:async()=>{try{localStorage.removeItem('lc_user')}catch(e){}await signOut(auth)}};
@@ -73,17 +73,25 @@ const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 async function renderUsuarios(){const box=$('#pwaUsers');if(!box||window.LC_PERFIL?.perfil!=='direccion'){if(box)box.innerHTML='';return}
  let l=[];try{l=(await getDocs(collection(fs,'usuarios'))).docs.map(d=>({uid:d.id,...d.data()}))}catch(x){box.textContent='No se pudieron leer los usuarios.';return}
  l.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
- const op=v=>PERFILES.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('');
- box.innerHTML=`<h3 style="margin:0">Usuarios</h3><p class="mut" style="margin:0">Cada persona entra con su usuario y un PIN de 6 números. Para cambiar un PIN, desactivá el usuario y creá otro.</p>
- <table class="stack"><thead><tr><th>Nombre</th><th>Usuario</th><th>Perfil</th><th>Camioneta</th><th>Activo</th></tr></thead><tbody>${l.map(u=>`<tr data-uid="${escH(u.uid)}"><td>${escH(u.nombre)}</td><td>${escH(u.usuario)}</td><td><select data-k="perfil">${op(u.perfil)}</select></td><td><input data-k="camioneta" value="${escH(u.camioneta||'')}"></td><td><input type="checkbox" data-k="activo" ${u.activo!==false?'checked':''}></td></tr>`).join('')}</tbody></table>
- <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><input id="nuNom" placeholder="Nombre"><input id="nuUsr" placeholder="Usuario (ej.: mili)" autocapitalize="none"><input id="nuPin" placeholder="PIN de 6 números" inputmode="numeric" maxlength="6"><select id="nuPer">${op('reparto')}</select><input id="nuCam" placeholder="Camioneta (solo reparto)"><button type="button" class="pri" id="nuOk">Crear usuario</button></div><p class="red" id="nuErr"></p>`}
-document.addEventListener('change',async e=>{const t=e.target,tr=t.closest('#pwaUsers tr[data-uid]');if(!tr||!t.dataset.k)return;
+ const pfs=u=>Array.isArray(u.perfiles)&&u.perfiles.length?u.perfiles:[u.perfil];
+ const chk=(sel,attr)=>PERFILES.map(([k,t])=>`<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" ${attr} value="${k}" ${sel.includes(k)?'checked':''}>${t}</label>`).join('');
+ box.innerHTML=`<h3 style="margin:0">Usuarios</h3><p class="mut" style="margin:0">Cada persona entra con su usuario y un PIN de 6 números. Tildá todos los perfiles que necesite: ve la suma de las pantallas. Los cambios se guardan solos. Si alguien se olvida el PIN, desactivalo y creale otro usuario.</p>
+ <table class="stack"><thead><tr><th>Nombre</th><th>Usuario</th><th>Perfiles</th><th>Camioneta</th><th>Activo</th></tr></thead><tbody>${l.map(u=>`<tr data-uid="${escH(u.uid)}"><td>${escH(u.nombre)}</td><td>${escH(u.usuario)}</td><td><div style="display:grid;gap:2px">${chk(pfs(u),'data-pf')}</div></td><td><input data-k="camioneta" value="${escH(u.camioneta||'')}"></td><td><input type="checkbox" data-k="activo" ${u.activo!==false?'checked':''}></td></tr>`).join('')}</tbody></table>
+ <h4 style="margin:8px 0 0">Nuevo usuario</h4><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><input id="nuNom" placeholder="Nombre"><input id="nuUsr" placeholder="Usuario (ej.: mili)" autocapitalize="none"><input id="nuPin" placeholder="PIN de 6 números" inputmode="numeric" maxlength="6"><input id="nuCam" placeholder="Camioneta (solo reparto)"></div>
+ <div id="nuPfs" style="display:flex;flex-wrap:wrap;gap:4px 14px"><b>Perfiles:</b>${chk([],'data-npf')}</div><button type="button" class="pri" id="nuOk">Crear usuario</button><p class="red" id="nuErr"></p>`}
+// el perfil principal (el que define la pantalla de inicio) es el de mayor rango entre los tildados
+const principal=l=>PERFILES.map(p=>p[0]).find(k=>l.includes(k))||'reparto';
+const tildados=sel=>[...document.querySelectorAll(sel)].filter(x=>x.checked).map(x=>x.value);
+document.addEventListener('change',async e=>{const t=e.target,tr=t.closest('#pwaUsers tr[data-uid]');if(!tr)return;
+ if(t.dataset.pf!==undefined){const l=[...tr.querySelectorAll('[data-pf]')].filter(x=>x.checked).map(x=>x.value);if(!l.length){t.checked=true;alertaU('Tiene que tener al menos un perfil.');return}
+  try{await updateDoc(doc(fs,'usuarios',tr.dataset.uid),{perfiles:l,perfil:principal(l)});alertaU('')}catch(x){alertaU('No se pudo guardar: '+x.code)}return}
+ if(!t.dataset.k)return;
  const v=t.type==='checkbox'?t.checked:t.value.trim();try{await updateDoc(doc(fs,'usuarios',tr.dataset.uid),{[t.dataset.k]:v})}catch(x){alertaU('No se pudo guardar: '+x.code)}});
 const alertaU=m=>{const e=$('#nuErr');if(e)e.textContent=m};
-document.addEventListener('click',async e=>{if(e.target.id!=='nuOk')return;const nom=$('#nuNom').value.trim(),usr=$('#nuUsr').value.trim().toLowerCase(),pin=$('#nuPin').value.trim(),per=$('#nuPer').value,cam=$('#nuCam').value.trim();
- if(!nom||!usr){alertaU('Poné nombre y usuario.');return}if(!pinOk(pin)){alertaU('El PIN tiene que tener 6 números.');return}
+document.addEventListener('click',async e=>{if(e.target.id!=='nuOk')return;const nom=$('#nuNom').value.trim(),usr=$('#nuUsr').value.trim().toLowerCase(),pin=$('#nuPin').value.trim(),pl=tildados('#nuPfs [data-npf]'),per=principal(pl),cam=$('#nuCam').value.trim();
+ if(!nom||!usr){alertaU('Poné nombre y usuario.');return}if(!pinOk(pin)){alertaU('El PIN tiene que tener 6 números.');return}if(!pl.length){alertaU('Tildá al menos un perfil.');return}
  e.target.disabled=true;alertaU('');try{const a=conEmulador(secundaria());const c=await createUserWithEmailAndPassword(a,emailDe(usr),pin);
-  await setDoc(doc(fs,'usuarios',c.user.uid),{nombre:nom,usuario:usr,perfil:per,camioneta:per==='reparto'?cam:'',activo:true,creado:Date.now()});await signOut(a);await renderUsuarios()}
+  await setDoc(doc(fs,'usuarios',c.user.uid),{nombre:nom,usuario:usr,perfil:per,perfiles:pl,camioneta:pl.includes('reparto')?cam:'',activo:true,creado:Date.now()});await signOut(a);await renderUsuarios()}
  catch(x){alertaU(x.code==='auth/email-already-in-use'?'Ese usuario ya existe.':'No se pudo crear: '+(x.code||x.message))}e.target.disabled=false});
 document.addEventListener('toggle',e=>{if(e.target.id==='ajustes'&&e.target.open)renderUsuarios()},true);
 

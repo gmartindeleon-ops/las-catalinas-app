@@ -7,7 +7,8 @@ service cloud.firestore {
     function perfilDoc() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
     function me() { return get(perfilDoc()).data; }
     function staff() { return signed() && exists(perfilDoc()) && me().get('activo', true) == true; }
-    function es(ps) { return staff() && me().perfil in ps; }
+    // Un usuario puede tener varios perfiles (lista perfiles); si no la tiene, vale perfil.
+    function es(ps) { return staff() && me().get('perfiles', [me().perfil]).hasAny(ps); }
     function admin() { return es(['direccion']); }
     function soloCambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function nuevo() { return request.resource.data; }

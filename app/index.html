@@ -506,14 +506,18 @@ const perfKey=t=>{const n=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''
 const REPS=()=>Array.isArray(S.cfg.repartidores)?S.cfg.repartidores:[];
 const USERS=()=>Array.isArray(S.cfg.usuarios)?S.cfg.usuarios:REPS().map(r=>({...r,perfil:'reparto'}));
 const gate=()=>USERS().length>0;
-function applyUser(){REP=USER&&USER.perfil==='reparto'?USER:null;document.body.classList.toggle('rep',!!REP);document.body.classList.toggle('logged',!!USER);
- const al=USER?['inicio',...(PERF[USER.perfil]||PERF.reparto).v]:null;$$('#nav a').forEach(a=>a.hidden=al?!al.includes(a.dataset.t):a.dataset.t==='inicio');
- if(USER){$('#uNom').textContent='Hola, '+USER.nombre;$('#uPerf').textContent=(PERF[USER.perfil]?.t||'')+(USER.camioneta?' · '+USER.camioneta:'')}
+// Un usuario puede tener varios perfiles (perfiles: [...]); perfil es el principal.
+const PFS=u=>u?(Array.isArray(u.perfiles)&&u.perfiles.length?u.perfiles:[u.perfil||'reparto']):[];
+const VW=u=>[...new Set(PFS(u).flatMap(p=>(PERF[p]||PERF.reparto).v))];
+const tiene=p=>PFS(USER).includes(p);
+function applyUser(){REP=USER&&USER.perfil==='reparto'&&PFS(USER).length===1?USER:null;document.body.classList.toggle('rep',!!REP);document.body.classList.toggle('logged',!!USER);
+ const al=USER?['inicio',...VW(USER)]:null;$$('#nav a').forEach(a=>a.hidden=al?!al.includes(a.dataset.t):a.dataset.t==='inicio');
+ if(USER){$('#uNom').textContent='Hola, '+USER.nombre;$('#uPerf').textContent=PFS(USER).map(p=>PERF[p]?.t||p).join(' + ')+(USER.camioneta?' · '+USER.camioneta:'')}
  if(REP){$('#rRep').value=REP.nombre;ls.set('lc_rep',REP.nombre)}}
 function setUser(u){USER=u;if(u)ls.set('lc_user',JSON.stringify(u));else{try{localStorage.removeItem('lc_user');localStorage.removeItem('lc_repmode')}catch(e){}}
  applyUser();if(u)location.hash='#inicio';route();if(db)render()}
 function pedirCodigo(){$('#rCod').value='';$('#rCodErr').textContent='';$('#rCodNo').style.display=gate()?'none':'';if(!$('#dlgR').open)$('#dlgR').showModal()}
-function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):(USER?'inicio':'panel');if(USER&&v!=='inicio'&&!(PERF[USER.perfil]||PERF.reparto).v.includes(v))v='inicio';if(!USER&&v==='inicio')v='panel';
+function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):(USER?'inicio':'panel');if(USER&&v!=='inicio'&&!VW(USER).includes(v))v='inicio';if(!USER&&v==='inicio')v='panel';
  $$('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===v))}
 addEventListener('hashchange',route);
@@ -758,7 +762,7 @@ const desId=(f,c)=>f+'__'+((c||'sin').replace(/[^A-Za-z0-9_-]/g,'-'));
 const desOf=(f,c)=>S.des.find(d=>d.id===desId(f,c));
 function cargaDe(f,cam){const m={},peds=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'&&(p.camioneta||'')===cam);for(const p of peds)for(const i of p.items||[])if(proById(i.productoId))m[i.productoId]=(m[i.productoId]||0)+baseOf(i);return {m,peds}}
 const camsDe=f=>[...new Set([...CFG().camionetas,...S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado').map(p=>p.camioneta||'')])].filter(c=>S.ped.some(p=>p.fecha===f&&p.estado!=='cancelado'&&(p.camioneta||'')===c));
-const puede=a=>!USER||(a==='armar'?['carga','deposito','direccion']:['deposito','direccion']).includes(USER.perfil);
+const puede=a=>!USER||(a==='armar'?['carga','deposito','direccion']:['deposito','direccion']).some(tiene);
 const hhmm=t=>t?new Date(t).toTimeString().slice(0,5):'';
 const ESTD={'':'Por armar',armando:'Armando',armada:'Armada, falta despachar',despachada:'Despachada',recibida:'Recibida por el repartidor'};
 function renderCarga(){const f=$('#dFecha').value||hoy(),cams=camsDe(f);
