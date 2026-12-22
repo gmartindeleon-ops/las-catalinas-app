@@ -39,9 +39,13 @@ open(os.path.join(PUB,'index.html'),'w',encoding='utf-8').write(src)
 # íconos a partir del logo embebido
 m=re.search(r'class="egg" src="data:image/webp;base64,([^"]+)"',src)
 from PIL import Image
-logo=Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGBA')
+orig=os.path.join(AQUI,'..','app','logo-original.jpg')
+logo=(Image.open(orig) if os.path.exists(orig) else Image.open(io.BytesIO(base64.b64decode(m.group(1))))).convert('RGB')
+fondo=logo.getpixel((4,4))
 for s in (192,512):
-    bg=Image.new('RGBA',(s,s),(17,20,24,255));l=logo.resize((s,s),Image.LANCZOS);bg.alpha_composite(l);bg.convert('RGB').save(os.path.join(PUB,f'icon-{s}.png'))
+    logo.resize((s,s),Image.LANCZOS).save(os.path.join(PUB,f'icon-{s}.png'))
+# ícono "maskable" (Android lo recorta en círculo o gota): logo al 80% sobre el mismo fondo
+mk=Image.new('RGB',(512,512),fondo);t=int(512*0.8);mk.paste(logo.resize((t,t),Image.LANCZOS),((512-t)//2,(512-t)//2));mk.save(os.path.join(PUB,'icon-maskable-512.png'))
 # paquetes JS
 eb=os.path.join(NODE_DIR,'node_modules','.bin','esbuild')
 for e,o in (('app.js','app.js'),('setup.js','setup.js')):
@@ -50,10 +54,10 @@ import json,hashlib
 ver=hashlib.sha1(open(os.path.join(PUB,'index.html'),'rb').read()+open(os.path.join(PUB,'app.js'),'rb').read()).hexdigest()[:10]
 json.dump({"name":"Las Catalinas","short_name":"Las Catalinas","start_url":"./#inicio","scope":"./","display":"standalone","orientation":"portrait",
  "background_color":"#111418","theme_color":"#111418","lang":"es-AR",
- "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},
+ "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},
  open(os.path.join(PUB,'manifest.webmanifest'),'w'),ensure_ascii=False,indent=1)
 open(os.path.join(PUB,'sw.js'),'w').write(f'''// Guarda la app en el celular para que abra sin señal. Los datos los guarda Firebase aparte.
-const V='lc-{ver}',ARCH=['./','index.html','app.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const V='lc-{ver}',ARCH=['./','index.html','app.js','firebase-config.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{{e.waitUntil(caches.open(V).then(c=>c.addAll(ARCH)));self.skipWaiting()}});
 self.addEventListener('activate',e=>{{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim()}});
 self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
