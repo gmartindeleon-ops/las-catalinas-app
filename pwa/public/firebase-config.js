@@ -1,2 +1,2 @@
-// Pegá acá la configuración web de tu proyecto de Firebase (Configuración del proyecto > Tus apps > Web).
-window.LC_FIREBASE={config:{apiKey:"",authDomain:"",projectId:"",appId:""}};
+// Configuración web del proyecto de Firebase "Las Catalinas App" (es pública por diseño; la seguridad está en firestore.rules).
+window.LC_FIREBASE={config:{apiKey:"AIzaSyDWeIN63lTcudvzw_vn3UIrgJTHknwrHgs",authDomain:"las-catalinas-app.firebaseapp.com",projectId:"las-catalinas-app",storageBucket:"las-catalinas-app.firebasestorage.app",messagingSenderId:"1051117387227",appId:"1:1051117387227:web:a70cff007cd3c70f5c7bfe"}};
