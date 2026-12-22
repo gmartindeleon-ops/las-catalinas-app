@@ -9,14 +9,13 @@ service cloud.firestore {
     function staff() { return signed() && exists(perfilDoc()) && me().get('activo', true) == true; }
     function es(ps) { return staff() && me().perfil in ps; }
     function admin() { return es(['direccion']); }
-    // Usuarios que pueden darse de alta solos como Dirección la primera vez (pantalla de configuración).
-    function fundador() { return signed() && request.auth.token.email in ['gdl@lascatalinas.app', 'matias@lascatalinas.app']; }
     function soloCambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function nuevo() { return request.resource.data; }
 
     match /usuarios/{uid} {
       allow read: if (signed() && request.auth.uid == uid) || admin();
-      allow create: if admin() || (fundador() && request.auth.uid == uid && nuevo().perfil == 'direccion');
+      // El alta inicial de dirección (gdl) ya se hizo el 22/12: desde ahora solo dirección crea usuarios.
+      allow create: if admin();
       allow update, delete: if admin();
     }
     match /config/{id} {

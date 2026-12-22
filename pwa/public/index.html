@@ -13,7 +13,9 @@
 #lcLogin{position:fixed;inset:0;z-index:1000;background:var(--bg,#fff);display:grid;place-items:center;padding:20px}
 #lcLogin[hidden]{display:none}#lcLogin form{display:grid;gap:12px;width:min(340px,100%)}
 #lcLogin img{width:150px;height:150px;border-radius:50%;justify-self:center}#lcLogin h2{text-align:center;margin:0}
-#lcLogin input{font-size:20px}#lcLogin .err{color:var(--red,#c00);min-height:1.2em;margin:0}</style>
+#lcLogin input{font-size:20px}#lcLogin .err{color:var(--red,#c00);min-height:1.2em;margin:0}
+.lcModal{position:fixed;inset:0;z-index:1001;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px}.lcModal[hidden]{display:none}
+.lcModal form{display:grid;gap:10px;width:min(340px,100%);background:var(--bg,#fff);padding:20px;border-radius:14px}.lcModal h2{margin:0}.lcModal input{font-size:20px}.lcModal .err{color:var(--red,#c00);min-height:1.2em;margin:0}</style>
 <script src="firebase-config.js"></script>
 <script>window.__lcReadyP=new Promise(r=>window.__lcReadyR=r);window.claude={use:n=>window.__lcReadyP.then(a=>a.use(n))};</script>
 <script type="module" src="app.js"></script>

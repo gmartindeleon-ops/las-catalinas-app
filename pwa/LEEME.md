@@ -14,12 +14,15 @@ Sale de la misma app del artifact (`../app/index.html`): `build.py` la adapta y 
 2. Registrar una app web y pegar su configuración en `public/firebase-config.js`.
 3. `npm i -g firebase-tools` (o `npx firebase-tools@14` con Java 21), `firebase login`, `firebase use <proyecto>`.
 4. `firebase deploy --only firestore:rules,hosting`.
-5. Abrir `https://<proyecto>.web.app/setup.html`: crear `gdl` y `matias` con su PIN y cargar `datos-iniciales.json`.
+5. Abrir `https://<proyecto>.web.app/setup.html`: crear `gdl` con su PIN y cargar `datos-iniciales.json`. (Hecho el 22/12. Después se cerró en las reglas: ya nadie puede darse de alta solo como Dirección; a Matías lo crea GDL desde Ajustes.)
 6. Entrar a `https://<proyecto>.web.app`, Panel > Ajustes > Usuarios: crear a Mili, Nico (tío), Nico y Miqueas.
 7. En cada celular: abrir el link en Chrome (Android) o Safari (iPhone) y "Agregar a pantalla de inicio".
 
+## PIN
+Cada persona cambia el suyo con el botón **Cambiar PIN** (al lado de Salir): pide el PIN actual y el nuevo dos veces. Si alguien se olvida el PIN, Dirección desactiva ese usuario en Ajustes y le crea otro.
+
 ## Para cambiar algo
-Se edita `../app/index.html` (la app del artifact) y se corre `python3 build.py` y `firebase deploy --only hosting`.
+Se edita `../app/index.html` (la app del artifact) y se corre `python3 build.py` y se publica: en Cloud Shell `cd ~/lca/pwa && git pull && python3 publicar.py` (o `firebase deploy --only hosting` donde haya firebase login).
 Para armar: `npm i firebase esbuild` en esta carpeta (o `LC_NODE_DIR=<carpeta con node_modules>`), y Python con Pillow.
 
 ## Probado (22/12, emulador de Firebase)

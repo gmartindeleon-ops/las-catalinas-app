@@ -1,6 +1,6 @@
 // Adaptador: da a la app la misma interfaz de datos que usaba como artifact, pero sobre Firebase.
 import {auth,fs,emailDe,pinOk,secundaria,conEmulador} from './fb.js';
-import {signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from 'firebase/auth';
+import {signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,EmailAuthProvider,reauthenticateWithCredential,updatePassword} from 'firebase/auth';
 import {collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocs} from 'firebase/firestore';
 
 const ESPERA=2500; // sin señal, la escritura queda en cola y la app sigue
@@ -33,13 +33,35 @@ function pantallaIngreso(msg){let el=$('#lcLogin');
  el.querySelector('.err').textContent=msg||'';el.hidden=false;document.body.classList.add('sinSesion')}
 function ocultarIngreso(){const el=$('#lcLogin');if(el)el.hidden=true;document.body.classList.remove('sinSesion')}
 
+
+/* ---------- cambiar mi PIN (cada persona el suyo) ---------- */
+function cambiarPin(){let el=$('#lcPin');
+ if(!el){el=document.createElement('div');el.id='lcPin';el.className='lcModal';el.innerHTML=`<form><h2>Cambiar mi PIN</h2>
+  <label>PIN actual<input name="a" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required></label>
+  <label>PIN nuevo (6 números)<input name="n" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required></label>
+  <label>Repetí el PIN nuevo<input name="r" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required></label>
+  <p class="err" role="alert"></p><button class="pri" type="submit">Guardar</button> <button type="button" data-x>Cancelar</button></form>`;
+  document.body.appendChild(el);
+  el.querySelector('[data-x]').addEventListener('click',()=>{el.hidden=true});
+  el.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,er=f.querySelector('.err'),b=f.querySelector('.pri');
+   if(!pinOk(f.n.value)){er.textContent='El PIN nuevo tiene que tener 6 números.';return}
+   if(f.n.value!==f.r.value){er.textContent='Los dos PIN nuevos no coinciden.';return}
+   if(f.n.value===f.a.value){er.textContent='El PIN nuevo es igual al actual.';return}
+   b.disabled=true;er.textContent='';
+   try{const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,f.a.value));await updatePassword(u,f.n.value);
+    f.reset();er.textContent='';el.hidden=true;alert('Listo, tu PIN cambió. La próxima vez entrá con el nuevo.')}
+   catch(x){er.textContent=x.code==='auth/network-request-failed'?'Hace falta señal para cambiar el PIN.':(x.code==='auth/invalid-credential'||x.code==='auth/wrong-password')?'El PIN actual no es correcto.':'No se pudo cambiar: '+(x.code||x.message)}
+   b.disabled=false})}
+ el.querySelector('.err').textContent='';el.hidden=false;el.querySelector('input').focus()}
+function botonPin(){const s=$('#repSalir');if(!s||$('#lcPinBtn'))return;const b=document.createElement('button');b.type='button';b.id='lcPinBtn';b.textContent='Cambiar PIN';b.addEventListener('click',cambiarPin);s.before(b)}
+
 let listo=false,uidActual=null;
 onAuthStateChanged(auth,async u=>{
  if(!u){if(listo){location.reload();return}pantallaIngreso();return}
  if(listo&&u.uid!==uidActual){location.reload();return}
  let p;try{p=await getDoc(doc(fs,'usuarios',u.uid))}catch(x){pantallaIngreso('No se pudo leer tu perfil. Revisá la conexión.');return}
  if(!p.exists()||p.data().activo===false){await signOut(auth);pantallaIngreso('Tu usuario no tiene un perfil activo. Pedíselo a Matías.');return}
- const d=p.data();uidActual=u.uid;window.LC_PERFIL={uid:u.uid,...d};ocultarIngreso();
+ const d=p.data();uidActual=u.uid;botonPin();window.LC_PERFIL={uid:u.uid,...d};ocultarIngreso();
  window.setUser?.({nombre:d.nombre,perfil:d.perfil,camioneta:d.camioneta||''});
  if(!listo){listo=true;window.__lcReadyR?.(api)}
 });
