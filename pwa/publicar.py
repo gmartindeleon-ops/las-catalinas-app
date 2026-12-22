@@ -3,7 +3,9 @@
 import os,json,gzip,hashlib,subprocess,urllib.request as u
 T=subprocess.check_output(['gcloud','auth','print-access-token']).decode().strip()
 S='las-catalinas-app';B='https://firebasehosting.googleapis.com/v1beta1/'
-R=lambda m,url,d,ct='application/json': u.urlopen(u.Request(url,data=d,method=m,headers={'Authorization':'Bearer '+T,'Content-Type':ct,'x-goog-user-project':S})).read()
+def R(m,url,d,ct='application/json'):
+  try: return u.urlopen(u.Request(url,data=d,method=m,headers={'Authorization':'Bearer '+T,'Content-Type':ct,'x-goog-user-project':S})).read()
+  except u.HTTPError as e: print('ERROR',m,url.split('?')[0],e.code,e.read()[:600]); raise
 J=lambda m,url,b: json.loads(R(m,url,None if b is None else json.dumps(b).encode()) or b'{}')
 exec("try: J('GET',B+'sites/'+S,None)\nexcept Exception: print('creando sitio'); J('POST',B+'projects/'+S+'/sites?siteId='+S,{})")
 H=[{'glob':g,'headers':{'Cache-Control':'no-cache'}} for g in ['/sw.js','/index.html','/']]
