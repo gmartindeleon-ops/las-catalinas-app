@@ -1,0 +1,4 @@
+node_modules/
+datos-iniciales.json
+.firebase/
+*.log

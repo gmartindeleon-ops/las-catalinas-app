@@ -1,0 +1,69 @@
+// Adaptador: da a la app la misma interfaz de datos que usaba como artifact, pero sobre Firebase.
+import {auth,fs,emailDe,pinOk,secundaria,conEmulador} from './fb.js';
+import {signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from 'firebase/auth';
+import {collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocs} from 'firebase/firestore';
+
+const ESPERA=2500; // sin señal, la escritura queda en cola y la app sigue
+const escribir=p=>Promise.race([p,new Promise(r=>setTimeout(r,ESPERA))]);
+const snapDoc=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
+const docApi=path=>({id:path.split('/').pop(),path,
+ set:d=>escribir(setDoc(doc(fs,path),d)),update:d=>escribir(updateDoc(doc(fs,path),d)),delete:()=>escribir(deleteDoc(doc(fs,path))),
+ get:async()=>snapDoc(await getDoc(doc(fs,path))),
+ onSnapshot:(cb,err)=>onSnapshot(doc(fs,path),s=>cb(snapDoc(s)),err)});
+const colApi=path=>({path,
+ doc:id=>docApi(id?path+'/'+id:doc(collection(fs,path)).path),
+ add:async d=>{const r=doc(collection(fs,path));await escribir(setDoc(r,d));return docApi(r.path)},
+ onSnapshot:(cb,err)=>onSnapshot(collection(fs,path),{includeMetadataChanges:true},s=>cb({docs:s.docs.map(snapDoc),size:s.size,empty:s.empty,metadata:s.metadata,docChanges:()=>[]}),err)});
+const dbApi={collection:colApi,doc:docApi};
+async function aDataUrl(blob){return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)})}
+const assetsApi={upload:async b=>{const u=await aDataUrl(b);if(u.length>700000)throw new Error('La foto es muy grande');return {id:u,url:u}}};
+const api={use:async n=>n==='db'?dbApi:n==='assets'?assetsApi:null};
+
+/* ---------- ingreso con usuario y PIN ---------- */
+const $=s=>document.querySelector(s);
+function pantallaIngreso(msg){let el=$('#lcLogin');
+ if(!el){el=document.createElement('div');el.id='lcLogin';el.innerHTML=`<form><img src="${$('.egg')?.src||''}" alt="Logo de Las Catalinas"><h2>Ingresar</h2>
+  <label>Usuario<input name="u" autocomplete="username" autocapitalize="none" required></label>
+  <label>PIN (6 números)<input name="p" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required></label>
+  <p class="err" role="alert"></p><button class="pri" type="submit">Entrar</button></form>`;
+  document.body.appendChild(el);
+  el.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button'),er=f.querySelector('.err');
+   if(!pinOk(f.p.value)){er.textContent='El PIN tiene 6 números.';return}
+   b.disabled=true;er.textContent='';try{await signInWithEmailAndPassword(auth,emailDe(f.u.value),f.p.value)}catch(x){er.textContent=x.code==='auth/network-request-failed'?'Sin conexión. Para entrar la primera vez hace falta señal.':'Usuario o PIN incorrecto.'}b.disabled=false})}
+ el.querySelector('.err').textContent=msg||'';el.hidden=false;document.body.classList.add('sinSesion')}
+function ocultarIngreso(){const el=$('#lcLogin');if(el)el.hidden=true;document.body.classList.remove('sinSesion')}
+
+let listo=false,uidActual=null;
+onAuthStateChanged(auth,async u=>{
+ if(!u){if(listo){location.reload();return}pantallaIngreso();return}
+ if(listo&&u.uid!==uidActual){location.reload();return}
+ let p;try{p=await getDoc(doc(fs,'usuarios',u.uid))}catch(x){pantallaIngreso('No se pudo leer tu perfil. Revisá la conexión.');return}
+ if(!p.exists()||p.data().activo===false){await signOut(auth);pantallaIngreso('Tu usuario no tiene un perfil activo. Pedíselo a Matías.');return}
+ const d=p.data();uidActual=u.uid;window.LC_PERFIL={uid:u.uid,...d};ocultarIngreso();
+ window.setUser?.({nombre:d.nombre,perfil:d.perfil,camioneta:d.camioneta||''});
+ if(!listo){listo=true;window.__lcReadyR?.(api)}
+});
+window.LC_AUTH={salir:async()=>{try{localStorage.removeItem('lc_user')}catch(e){}await signOut(auth)}};
+
+/* ---------- usuarios (solo dirección, dentro de Ajustes) ---------- */
+const PERFILES=[['direccion','Dirección'],['ventas','Toma de pedidos y local'],['carga','Armado de carga'],['deposito','Depósito y despacho'],['reparto','Reparto']];
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function renderUsuarios(){const box=$('#pwaUsers');if(!box||window.LC_PERFIL?.perfil!=='direccion'){if(box)box.innerHTML='';return}
+ let l=[];try{l=(await getDocs(collection(fs,'usuarios'))).docs.map(d=>({uid:d.id,...d.data()}))}catch(x){box.textContent='No se pudieron leer los usuarios.';return}
+ l.sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+ const op=v=>PERFILES.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('');
+ box.innerHTML=`<h3 style="margin:0">Usuarios</h3><p class="mut" style="margin:0">Cada persona entra con su usuario y un PIN de 6 números. Para cambiar un PIN, desactivá el usuario y creá otro.</p>
+ <table class="stack"><thead><tr><th>Nombre</th><th>Usuario</th><th>Perfil</th><th>Camioneta</th><th>Activo</th></tr></thead><tbody>${l.map(u=>`<tr data-uid="${escH(u.uid)}"><td>${escH(u.nombre)}</td><td>${escH(u.usuario)}</td><td><select data-k="perfil">${op(u.perfil)}</select></td><td><input data-k="camioneta" value="${escH(u.camioneta||'')}"></td><td><input type="checkbox" data-k="activo" ${u.activo!==false?'checked':''}></td></tr>`).join('')}</tbody></table>
+ <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><input id="nuNom" placeholder="Nombre"><input id="nuUsr" placeholder="Usuario (ej.: mili)" autocapitalize="none"><input id="nuPin" placeholder="PIN de 6 números" inputmode="numeric" maxlength="6"><select id="nuPer">${op('reparto')}</select><input id="nuCam" placeholder="Camioneta (solo reparto)"><button type="button" class="pri" id="nuOk">Crear usuario</button></div><p class="red" id="nuErr"></p>`}
+document.addEventListener('change',async e=>{const t=e.target,tr=t.closest('#pwaUsers tr[data-uid]');if(!tr||!t.dataset.k)return;
+ const v=t.type==='checkbox'?t.checked:t.value.trim();try{await updateDoc(doc(fs,'usuarios',tr.dataset.uid),{[t.dataset.k]:v})}catch(x){alertaU('No se pudo guardar: '+x.code)}});
+const alertaU=m=>{const e=$('#nuErr');if(e)e.textContent=m};
+document.addEventListener('click',async e=>{if(e.target.id!=='nuOk')return;const nom=$('#nuNom').value.trim(),usr=$('#nuUsr').value.trim().toLowerCase(),pin=$('#nuPin').value.trim(),per=$('#nuPer').value,cam=$('#nuCam').value.trim();
+ if(!nom||!usr){alertaU('Poné nombre y usuario.');return}if(!pinOk(pin)){alertaU('El PIN tiene que tener 6 números.');return}
+ e.target.disabled=true;alertaU('');try{const a=conEmulador(secundaria());const c=await createUserWithEmailAndPassword(a,emailDe(usr),pin);
+  await setDoc(doc(fs,'usuarios',c.user.uid),{nombre:nom,usuario:usr,perfil:per,camioneta:per==='reparto'?cam:'',activo:true,creado:Date.now()});await signOut(a);await renderUsuarios()}
+ catch(x){alertaU(x.code==='auth/email-already-in-use'?'Ese usuario ya existe.':'No se pudo crear: '+(x.code||x.message))}e.target.disabled=false});
+document.addEventListener('toggle',e=>{if(e.target.id==='ajustes'&&e.target.open)renderUsuarios()},true);
+
+/* ---------- instalable y sin señal ---------- */
+if('serviceWorker' in navigator&&!window.LC_FIREBASE?.emulator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
