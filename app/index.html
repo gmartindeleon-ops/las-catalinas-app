@@ -531,7 +531,7 @@ const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alert
 /* ---------- navegación ---------- */
 const VIEWS=['inicio','panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos'];
 let REP=null,USER=null;
-const PERF={direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['panel','procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
+const PERF={direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
 const perfKey=t=>{const n=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return n.startsWith('dir')?'direccion':n.startsWith('ven')||n.startsWith('ped')||n.startsWith('tom')?'ventas':n.startsWith('car')||n.startsWith('arm')?'carga':n.startsWith('dep')||n.startsWith('alm')?'deposito':'reparto'};
 const REPS=()=>Array.isArray(S.cfg.repartidores)?S.cfg.repartidores:[];
 const USERS=()=>Array.isArray(S.cfg.usuarios)?S.cfg.usuarios:REPS().map(r=>({...r,perfil:'reparto'}));
