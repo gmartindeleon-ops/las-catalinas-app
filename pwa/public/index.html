@@ -510,7 +510,7 @@ const DIAS=[[1,'Lun'],[2,'Mar'],[3,'Mié'],[4,'Jue'],[5,'Vie'],[6,'Sáb'],[0,'Do
 const EST={activo:'Activo',prospecto:'Prospecto',pausa:'En pausa',congelado:'Congelado',perdido:'Perdido (baja)'};
 const MED={efectivo:'Efectivo',transferencia:'Transferencia',cuenta:'A cuenta'};
 const UN={cajon:'cajón',medio:'medio cajón',maple:'maple',pallet:'pallet',u:'u.'};
-const imgSrc=v=>String(v||'').startsWith('data:')?v:'/_blob/'+encodeURIComponent(v||'');
+const imgSrc=v=>String(v||'').startsWith('data:')||String(v||'').startsWith('/productos/')?v:'/_blob/'+encodeURIComponent(v||'');
 const S={des:[],chk:[],cli:[],pro:[],mov:[],ped:[],stk:[],cie:[],cfg:{},ok:{}};
 let db=null,assets=null,editC=null,editP=null,editPd=null,sending=false,eCtx={};
 const note=t=>{$('#note').textContent=t};

@@ -13,7 +13,7 @@ def rep(a,b,n=1):
 # imágenes: el artifact las sirve en /_blob/, acá van guardadas en el documento
 src,k=re.subn(r'/_blob/\$\{encodeURIComponent\(([a-zA-Z.]+)\)\}',r'${imgSrc(\1)}',src)
 if k<5: sys.exit('Faltan referencias a imágenes')
-rep("const S={","const imgSrc=v=>String(v||'').startsWith('data:')?v:'/_blob/'+encodeURIComponent(v||'');\nconst S={")
+rep("const S={","const imgSrc=v=>String(v||'').startsWith('data:')||String(v||'').startsWith('/productos/')?v:'/_blob/'+encodeURIComponent(v||'');\nconst S={")
 # errores de permisos de Firebase
 rep("function errTxt(e){","function errTxt(e){if(e?.code==='permission-denied')return 'No tenés permiso para hacer esto con tu perfil.';")
 # ingreso: lo maneja Firebase (usuario + PIN), no el código de pantalla

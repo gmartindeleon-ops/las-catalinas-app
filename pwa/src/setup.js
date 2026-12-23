@@ -11,6 +11,6 @@ $('#fA').addEventListener('submit',async e=>{e.preventDefault();const u=$('#aU')
 $('#fI').addEventListener('submit',async e=>{e.preventDefault();const f=$('#iF').files[0];if(!f){log('Elegí el archivo de datos.');return}
  if(!auth.currentUser){log('Primero entrá con el usuario de dirección (paso 1).');return}
  const data=JSON.parse(await f.text());let n=0,b=writeBatch(fs),k=0;
- try{for(const [col,docs] of Object.entries(data))for(const [id,d] of Object.entries(docs)){b.set(doc(fs,col,id),d);n++;if(++k===400){await b.commit();b=writeBatch(fs);k=0}}
+ try{for(const [col,docs] of Object.entries(data))for(const [id,d] of Object.entries(docs)){b.set(doc(fs,col,id),d,{merge:true});n++;if(++k===400){await b.commit();b=writeBatch(fs);k=0}}
   if(k)await b.commit();log('Cargados '+n+' documentos.')}catch(x){log('Error al cargar: '+(x.code||x.message))}});
 onAuthStateChanged(auth,u=>{$('#estado').textContent=u?'Sesión: '+u.email.split('@')[0]:'Sin sesión'});

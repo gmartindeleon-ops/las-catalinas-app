@@ -9,7 +9,7 @@ def R(m,url,d,ct='application/json'):
 J=lambda m,url,b: json.loads(R(m,url,None if b is None else json.dumps(b).encode()) or b'{}')
 H=[{'glob':g,'headers':{'Cache-Control':'no-cache'}} for g in ['/sw.js','/index.html','/']]
 v=J('POST',B+'sites/'+S+'/versions',{'config':{'headers':H}})['name'];print('version',v)
-gz={'/'+f:gzip.compress(open('public/'+f,'rb').read()) for f in os.listdir('public')}
+gz={'/'+os.path.relpath(os.path.join(r,f),'public').replace(os.sep,'/'):gzip.compress(open(os.path.join(r,f),'rb').read()) for r,_,fs in os.walk('public') for f in fs}
 fs={k:hashlib.sha256(g).hexdigest() for k,g in gz.items()};byh={fs[k]:gz[k] for k in gz}
 r=J('POST',B+v+':populateFiles',{'files':fs});need=r.get('uploadRequiredHashes',[]);print('subir',len(need))
 [R('POST',r['uploadUrl']+'/'+h,byh[h],'application/octet-stream') for h in need]
