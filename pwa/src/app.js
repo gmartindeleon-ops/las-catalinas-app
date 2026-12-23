@@ -1,7 +1,7 @@
 // Adaptador: da a la app la misma interfaz de datos que usaba como artifact, pero sobre Firebase.
 import {auth,fs,emailDe,pinOk,secundaria,conEmulador} from './fb.js';
 import {signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,EmailAuthProvider,reauthenticateWithCredential,updatePassword} from 'firebase/auth';
-import {collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocs} from 'firebase/firestore';
+import {collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,getDocs,query,where} from 'firebase/firestore';
 
 const ESPERA=2500; // sin señal, la escritura queda en cola y la app sigue
 const escribir=p=>Promise.race([p,new Promise(r=>setTimeout(r,ESPERA))]);
@@ -13,7 +13,10 @@ const docApi=path=>({id:path.split('/').pop(),path,
 const colApi=path=>({path,
  doc:id=>docApi(id?path+'/'+id:doc(collection(fs,path)).path),
  add:async d=>{const r=doc(collection(fs,path));await escribir(setDoc(r,d));return docApi(r.path)},
- onSnapshot:(cb,err)=>onSnapshot(collection(fs,path),{includeMetadataChanges:true},s=>cb({docs:s.docs.map(snapDoc),size:s.size,empty:s.empty,metadata:s.metadata,docChanges:()=>[]}),err)});
+ onSnapshot:(cb,err)=>verCol(collection(fs,path),cb,err),
+ // filtro por igualdad (lo usan los repartidores: solo su camioneta)
+ where:(campo,valor)=>({onSnapshot:(cb,err)=>verCol(query(collection(fs,path),where(campo,'==',valor)),cb,err)})});
+function verCol(q,cb,err){return onSnapshot(q,{includeMetadataChanges:true},s=>cb({docs:s.docs.map(snapDoc),size:s.size,empty:s.empty,metadata:s.metadata,docChanges:()=>[]}),err)}
 const dbApi={collection:colApi,doc:docApi};
 async function aDataUrl(blob){return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)})}
 const assetsApi={upload:async b=>{const u=await aDataUrl(b);if(u.length>700000)throw new Error('La foto es muy grande');return {id:u,url:u}}};

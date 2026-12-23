@@ -12,6 +12,10 @@ service cloud.firestore {
     function admin() { return es(['direccion']); }
     function soloCambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function nuevo() { return request.resource.data; }
+    // Repartidor puro (sin otro perfil): solo ve y toca lo de su camioneta.
+    function soloRep() { return es(['reparto']) && !es(['direccion', 'ventas', 'deposito', 'carga']); }
+    function miCam() { return me().get('camioneta', ''); }
+    function verCam() { return staff() && (!soloRep() || resource.data.camioneta == miCam()); }
 
     match /usuarios/{uid} {
       allow read: if (signed() && request.auth.uid == uid) || admin();
@@ -24,29 +28,30 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /clientes/{id} {
-      allow read: if staff();
+      allow read: if verCam();
       allow create, delete: if es(['direccion', 'ventas']);
       allow update: if es(['direccion', 'ventas'])
-        || (es(['reparto', 'deposito', 'carga']) && soloCambia(['orden']));
+        || (es(['deposito', 'carga']) && soloCambia(['orden']))
+        || (es(['reparto']) && soloCambia(['orden']) && resource.data.camioneta == miCam());
     }
     match /productos/{id} {
       allow read: if staff();
       allow write: if es(['direccion', 'deposito']);
     }
     match /pedidos/{id} {
-      allow read: if staff();
+      allow read: if verCam();
       allow create: if es(['direccion', 'ventas'])
-        || (es(['reparto']) && nuevo().estado == 'pendiente' && nuevo().origen == 'repartidor');
+        || (es(['reparto']) && nuevo().estado == 'pendiente' && nuevo().origen == 'repartidor' && nuevo().camioneta == miCam());
       allow update: if es(['direccion', 'ventas'])
-        || (es(['reparto']) && soloCambia(['estado']) && nuevo().estado in ['entregado', 'fallido']);
+        || (es(['reparto']) && soloCambia(['estado']) && nuevo().estado in ['entregado', 'fallido'] && resource.data.camioneta == miCam());
       allow delete: if admin();
     }
     match /movimientos/{id} {
-      allow read: if staff();
+      allow read: if verCam();
       allow create: if nuevo().tipo in ['entrega', 'cobro', 'visita'] && (
         es(['direccion'])
         || (es(['ventas', 'deposito']) && nuevo().get('canal', '') == 'local')
-        || (es(['reparto']) && nuevo().repartidor == me().nombre && nuevo().get('canal', '') != 'local'));
+        || (es(['reparto']) && nuevo().repartidor == me().nombre && nuevo().get('canal', '') != 'local' && nuevo().get('camioneta', '') == miCam()));
       allow update, delete: if admin();   // la caja la cierra dirección
     }
     match /stockmov/{id} {
@@ -55,7 +60,7 @@ service cloud.firestore {
       allow update, delete: if es(['direccion', 'deposito']);
     }
     match /despachos/{id} {
-      allow read: if staff();
+      allow read: if verCam();
       allow create: if es(['direccion', 'carga', 'deposito']);
       allow update: if es(['direccion', 'deposito'])
         || (es(['carga']) && nuevo().estado in ['armando', 'armada'])

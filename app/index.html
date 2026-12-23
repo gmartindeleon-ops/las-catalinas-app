@@ -197,7 +197,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <button type="button" class="repBtn" id="repEntrar">Ingresar con código</button>
  <nav id="nav">
   <a href="#inicio" data-t="inicio" hidden><span class="ni" aria-hidden="true">🏠</span><span class="nl">Inicio</span><span class="ns">Inicio</span></a>
-  <a href="#panel" data-t="panel"><span class="ni" aria-hidden="true">📊</span><span class="nl">Panel de Matías</span><span class="ns">Panel</span></a>
+  <a href="#panel" data-t="panel"><span class="ni" aria-hidden="true">📊</span><span class="nl">Panel de Dirección</span><span class="ns">Panel</span></a>
   <a href="#procesos" data-t="procesos"><span class="ni" aria-hidden="true">✅</span><span class="nl">Procesos del día</span><span class="ns">Procesos</span></a>
   <a href="#pedidos" data-t="pedidos"><span class="ni" aria-hidden="true">📝</span><span class="nl">Pedidos</span><span class="ns">Pedidos</span></a>
   <a href="#carga" data-t="carga"><span class="ni" aria-hidden="true">📦</span><span class="nl">Carga y despacho</span><span class="ns">Carga</span></a>
@@ -587,7 +587,9 @@ function renderPanel(){
  const vLoc=ent.filter(x=>x.canal==='local').reduce((s,x)=>s+(+x.total||0),0);
  let caj=0,marg=0,conCosto=0;for(const x of ent)for(const i of x.items||[]){const p=proById(i.productoId);if(esHuevo(p))caj+=baseOf(i)/12;const c=costoLinea(i);if(c!=null){marg+=(+i.cant||0)*(+i.precio||0)-c;conCosto+=(+i.cant||0)*(+i.precio||0)}}
  const cies=S.cie.filter(c=>c.fecha>=a&&c.fecha<=b),difCaja=cies.reduce((s,c)=>s+(+c.dif||0),0);
+ const pp=S.ped.filter(x=>x.fecha>=a&&x.fecha<=b&&x.estado!=='cancelado'),ppE=pp.filter(x=>x.estado==='entregado').length,ppF=pp.filter(x=>x.estado==='fallido').length,ppP=pp.length-ppE-ppF,ppM=pp.reduce((s,x)=>s+(+x.total||0),0);
  $('#kpis').innerHTML=[
+  [ppP&&b<h?'bad':'',`${ppE} / ${pp.length}`,`Pedidos entregados de los tomados (${money(ppM)} pedido${ppP?` · ${ppP} pendientes`:''}${ppF?` · ${ppF} no entregados`:''})`],
   ['hl',money(vend),'Vendido ('+ent.length+' entregas)'],
   ['',money(vLoc),'Vendido en el local ('+ent.filter(x=>x.canal==='local').length+' ventas)'],
   ['',money(ef+tr),`Cobrado: ${money(ef)} efectivo · ${money(tr)} transf.`],
@@ -1226,9 +1228,20 @@ function planHTML(){
   <div class="gRow gHead"><div class="gTit"></div><div class="gBar">${meses.map(([d,m])=>`<span style="left:${pc(d)}%">${m}</span>`).join('')}<b style="left:${pc(h)}%" title="Hoy"></b></div></div>
   ${fases.map(f=>`<div class="gFase">${esc(f)}</div>${vis.filter(t=>t.fase===f).sort((a,b)=>a.ini<b.ini?-1:1).map(row).join('')}`).join('')||'<p class="mut">No hay tareas en este filtro.</p>'}
  </div></div><p class="mut" id="planMsg" style="font-size:12px"></p>`}
+function pedVsEntHTML(){const [a,b]=periodo(),cams=[...new Set([...CFG().camionetas,...S.ped.map(p=>p.camioneta).filter(Boolean)])];
+ const pp=S.ped.filter(x=>x.fecha>=a&&x.fecha<=b&&x.estado!=='cancelado');
+ const fila=(t,l)=>{const e=l.filter(x=>x.estado==='entregado'),f=l.filter(x=>x.estado==='fallido'),pe=l.length-e.length-f.length,m=l.reduce((s,x)=>s+(+x.total||0),0),me=e.reduce((s,x)=>s+(+x.total||0),0);
+  const ent=new Set(S.mov.filter(x=>x.tipo==='entrega'&&x.fecha>=a&&x.fecha<=b&&x.canal!=='local'&&(t==='Total'||x.camioneta===t)).map(x=>x.fecha+x.clienteId)),sin=e.filter(x=>!ent.has(x.fecha+x.clienteId)).length;
+  return `<tr><td><b>${esc(t)}</b></td><td>${l.length}</td><td>${e.length}${l.length?` (${Math.round(e.length/l.length*100)}%)`:''}</td><td>${pe}</td><td>${f.length}</td><td>${money(m)}</td><td>${money(me)}</td><td>${sin?`<span style="color:var(--red)">${sin}</span>`:'0'}</td></tr>`};
+ const dias=[...new Set(pp.map(x=>x.fecha))].sort().slice(-7);
+ return `<h3>Pedidos tomados contra entregados</h3><p class="mut">Del período elegido arriba. "Sin entrega cargada" son pedidos marcados como entregados sin la visita registrada con cobro o a cuenta: no suman en las ventas del panel.</p>
+ <table class="stack" style="margin-top:8px"><tr><th>Camioneta</th><th>Tomados</th><th>Entregados</th><th>Pendientes</th><th>No entregados</th><th>$ pedido</th><th>$ entregado</th><th>Sin entrega cargada</th></tr>
+ ${cams.map(c=>fila(c,pp.filter(x=>x.camioneta===c))).join('')}${fila('Total',pp)}</table>
+ ${dias.length>1?`<div style="display:flex;gap:6px;align-items:flex-end;margin-top:12px">${dias.map(d=>{const l=pp.filter(x=>x.fecha===d),e=l.filter(x=>x.estado==='entregado').length,mx=Math.max(1,...dias.map(dd=>pp.filter(x=>x.fecha===dd).length));
+  return `<div style="flex:1;text-align:center"><div style="height:70px;display:flex;align-items:flex-end;justify-content:center;gap:2px"><i style="width:40%;background:var(--line);height:${l.length/mx*100}%" title="Tomados ${l.length}"></i><i style="width:40%;background:var(--ok);height:${e/mx*100}%" title="Entregados ${e}"></i></div><small class="mut">${fmtD(d)}</small></div>`}).join('')}</div><p class="mut" style="font-size:12px">Gris: tomados · Verde: entregados.</p>`:''}`}
 function renderDir(){const el=$('#dirExtra');if(!el||typeof PLAN0==='undefined')return;
  if(USER&&!tiene('direccion')){el.innerHTML='';return}
- el.innerHTML=`<div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
+ el.innerHTML=`<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
 document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-pt]');if(!s)return;
  const T=PLAN_T().map(t=>t.id===s.dataset.pt?{...t,est:s.value}:t);PLAN={...(PLAN||{}),tareas:T};renderDir();
  try{await db.doc('config/plan').set({tareas:T,actualizado:Date.now(),por:USER?.nombre||''});$('#planMsg').textContent='Guardado.'}catch(err){$('#planMsg').textContent=errTxt(err)}});
@@ -1237,8 +1250,11 @@ function subPlan(){db.doc('config/plan').onSnapshot(s=>{PLAN=s.exists?s.data():n
 
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
-function sub(col,key){const t=setTimeout(()=>note('Todavía no se pudo conectar con la base de datos. Los datos pueden estar desactualizados; seguimos intentando.'),10000);
- db.collection(col).onSnapshot(s=>{S[key]=s.docs.map(d=>({...d.data(),id:d.id}));S.ok[key]=1;
+const SOLO_REP=()=>!!USER&&PFS(USER).length>0&&PFS(USER).every(p=>p==='reparto');
+const POR_CAM=['clientes','pedidos','movimientos','despachos'];
+function qOf(col){const q=db.collection(col);return SOLO_REP()&&POR_CAM.includes(col)&&q.where?q.where('camioneta',USER.camioneta||'-'):q}
+function sub(col,key){if(col==='cierres'&&USER&&!tiene('direccion')){S.ok[key]=1;return}const t=setTimeout(()=>note('Todavía no se pudo conectar con la base de datos. Los datos pueden estar desactualizados; seguimos intentando.'),10000);
+ qOf(col).onSnapshot(s=>{S[key]=s.docs.map(d=>({...d.data(),id:d.id}));S.ok[key]=1;
   if(!s.metadata.fromCache){clearTimeout(t);if(COLS.every(([,k])=>S.ok[k]))note('')}render()},
   e=>{clearTimeout(t);note('No se pudieron leer los datos ('+e.code+'). Recargá la página más tarde.')})}
 (async()=>{db=await window.claude?.use?.('db');
