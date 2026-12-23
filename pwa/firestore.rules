@@ -25,12 +25,22 @@ service cloud.firestore {
     }
     match /config/{id} {
       allow read: if staff();
-      allow write: if admin();
+      // Ventas (Mili) actualiza el estado de las tareas del plan de trabajo, nada más de config.
+      allow write: if admin()
+        || (id == 'plan' && es(['ventas']) && request.resource.data.keys().hasOnly(['tareas', 'actualizado', 'por']));
     }
     match /clientes/{id} {
       allow read: if verCam();
-      allow create, delete: if es(['direccion', 'ventas']);
-      allow update: if es(['direccion', 'ventas'])
+      allow create: if es(['direccion', 'ventas']);
+      allow delete: if admin();
+      // Ventas no toca las marcas de cliente grande o protegido, y no da de baja (perdido)
+      // a un cliente protegido (grande o con deuda): para eso pide autorización (bajaPedida).
+      allow update: if admin()
+        || (es(['ventas'])
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['protegido', 'grande', 'bajaAutorizo'])
+            && !(resource.data.get('protegido', false) == true
+                 && request.resource.data.get('estado', 'activo') == 'perdido'
+                 && resource.data.get('estado', 'activo') != 'perdido'))
         || (es(['deposito', 'carga']) && soloCambia(['orden']))
         || (es(['reparto']) && soloCambia(['orden']) && resource.data.camioneta == miCam());
     }

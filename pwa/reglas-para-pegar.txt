@@ -1,0 +1,91 @@
+rules_version = '2';
+// Reglas de seguridad de Las Catalinas: nadie lee ni escribe sin usuario,
+// y cada perfil solo toca lo que le corresponde a su etapa.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function perfilDoc() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function me() { return get(perfilDoc()).data; }
+    function staff() { return signed() && exists(perfilDoc()) && me().get('activo', true) == true; }
+    // Un usuario puede tener varios perfiles (lista perfiles); si no la tiene, vale perfil.
+    function es(ps) { return staff() && me().get('perfiles', [me().perfil]).hasAny(ps); }
+    function admin() { return es(['direccion']); }
+    function soloCambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function nuevo() { return request.resource.data; }
+    // Repartidor puro (sin otro perfil): solo ve y toca lo de su camioneta.
+    function soloRep() { return es(['reparto']) && !es(['direccion', 'ventas', 'deposito', 'carga']); }
+    function miCam() { return me().get('camioneta', ''); }
+    function verCam() { return staff() && (!soloRep() || resource.data.camioneta == miCam()); }
+
+    match /usuarios/{uid} {
+      allow read: if (signed() && request.auth.uid == uid) || admin();
+      // El alta inicial de dirección (gdl) ya se hizo el 22/12: desde ahora solo dirección crea usuarios.
+      allow create: if admin();
+      allow update, delete: if admin();
+    }
+    match /config/{id} {
+      allow read: if staff();
+      // Ventas (Mili) actualiza el estado de las tareas del plan de trabajo, nada más de config.
+      allow write: if admin()
+        || (id == 'plan' && es(['ventas']) && request.resource.data.keys().hasOnly(['tareas', 'actualizado', 'por']));
+    }
+    match /clientes/{id} {
+      allow read: if verCam();
+      allow create: if es(['direccion', 'ventas']);
+      allow delete: if admin();
+      // Ventas no toca las marcas de cliente grande o protegido, y no da de baja (perdido)
+      // a un cliente protegido (grande o con deuda): para eso pide autorización (bajaPedida).
+      allow update: if admin()
+        || (es(['ventas'])
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['protegido', 'grande', 'bajaAutorizo'])
+            && !(resource.data.get('protegido', false) == true
+                 && request.resource.data.get('estado', 'activo') == 'perdido'
+                 && resource.data.get('estado', 'activo') != 'perdido'))
+        || (es(['deposito', 'carga']) && soloCambia(['orden']))
+        || (es(['reparto']) && soloCambia(['orden']) && resource.data.camioneta == miCam());
+    }
+    match /productos/{id} {
+      allow read: if staff();
+      allow write: if es(['direccion', 'deposito']);
+    }
+    match /pedidos/{id} {
+      allow read: if verCam();
+      allow create: if es(['direccion', 'ventas'])
+        || (es(['reparto']) && nuevo().estado == 'pendiente' && nuevo().origen == 'repartidor' && nuevo().camioneta == miCam());
+      allow update: if es(['direccion', 'ventas'])
+        || (es(['reparto']) && soloCambia(['estado']) && nuevo().estado in ['entregado', 'fallido'] && resource.data.camioneta == miCam());
+      allow delete: if admin();
+    }
+    match /movimientos/{id} {
+      allow read: if verCam();
+      allow create: if nuevo().tipo in ['entrega', 'cobro', 'visita'] && (
+        es(['direccion'])
+        || (es(['ventas', 'deposito']) && nuevo().get('canal', '') == 'local')
+        || (es(['reparto']) && nuevo().repartidor == me().nombre && nuevo().get('canal', '') != 'local' && nuevo().get('camioneta', '') == miCam()));
+      allow update, delete: if admin();   // la caja la cierra dirección
+    }
+    match /stockmov/{id} {
+      allow read: if staff();
+      allow create: if es(['direccion', 'deposito']) || (es(['reparto']) && nuevo().tipo == 'merma');
+      allow update, delete: if es(['direccion', 'deposito']);
+    }
+    match /despachos/{id} {
+      allow read: if verCam();
+      allow create: if es(['direccion', 'carga', 'deposito']);
+      allow update: if es(['direccion', 'deposito'])
+        || (es(['carga']) && nuevo().estado in ['armando', 'armada'])
+        || (es(['reparto']) && resource.data.camioneta == me().get('camioneta', '')
+            && soloCambia(['estado', 'recibidoPor', 'recibidoTs', 'faltante']) && nuevo().estado == 'recibida');
+      allow delete: if admin();
+    }
+    match /checklist/{id} {
+      allow read, write: if staff();
+    }
+    match /cierres/{id} {
+      allow read, write: if admin();
+    }
+    match /{otro=**} {
+      allow read, write: if false;
+    }
+  }
+}

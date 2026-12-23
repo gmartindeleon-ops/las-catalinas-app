@@ -143,6 +143,10 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .step label{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;font-weight:600}
 .step input{margin-top:2px;flex:none}
 .step .st{font-size:13px}.step a{font-size:13px}
+.sem{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px;border:1px solid #0003}
+.sem.rojo{background:#e5484d}.sem.amarillo{background:#f5c400}.sem.verde{background:#30a46c}
+.misL{list-style:none;padding:0;margin:0;display:grid;gap:6px}.misL li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.misL li.ok{opacity:.6}.misL li.ok span.tt{text-decoration:line-through}.misL .tt{flex:1 1 200px;font-weight:600}.misL button{padding:4px 10px;min-height:0}
 .r-mili{background:#ffd56b}.r-dep{background:#9ec5ff}.r-cho{background:#9fe3bf}.r-adm{background:#e5c1ff}
 .rc{font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;width:max-content}
 @media(max-width:820px){.lanes{grid-template-columns:1fr}.lh,.lane-h{display:none}.lt{padding-top:16px;border-top:1px solid var(--line)}.flow{grid-template-columns:1fr 1fr}.flow a::after{display:none}}
@@ -162,6 +166,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .pc .pim.ico{font-size:52px;font-weight:400}
 #uBar{display:none}body.logged #uBar{display:flex}
 #nav a[hidden],.repBtn[hidden]{display:none}
+#xlsBtn[hidden],.dirOnly[hidden],#fxMis[hidden],#ajustes[hidden]{display:none!important}
 body.logged .brand small,body.rep .rOfi,body.logged .repBtn{display:none}
 #uBar{align-items:center;gap:10px;flex-wrap:wrap;background:var(--card,light-dark(#fff,#1c1c1c));border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-block-end:12px}
 #uBar b{font-size:20px;flex:1 1 auto}
@@ -199,6 +204,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <nav id="nav">
   <a href="#inicio" data-t="inicio" hidden><span class="ni" aria-hidden="true">🏠</span><span class="nl">Inicio</span><span class="ns">Inicio</span></a>
   <a href="#panel" data-t="panel"><span class="ni" aria-hidden="true">📊</span><span class="nl">Panel de Dirección</span><span class="ns">Panel</span></a>
+  <a href="#finanzas" data-t="finanzas"><span class="ni" aria-hidden="true">💰</span><span class="nl">Finanzas</span><span class="ns">Finanzas</span></a>
   <a href="#procesos" data-t="procesos"><span class="ni" aria-hidden="true">✅</span><span class="nl">Procesos del día</span><span class="ns">Procesos</span></a>
   <a href="#pedidos" data-t="pedidos"><span class="ni" aria-hidden="true">📝</span><span class="nl">Pedidos</span><span class="ns">Pedidos</span></a>
   <a href="#carga" data-t="carga"><span class="ni" aria-hidden="true">📦</span><span class="nl">Carga y despacho</span><span class="ns">Carga</span></a>
@@ -245,6 +251,19 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  </details>
 </section>
 
+<section data-v="finanzas">
+ <div class="bar">
+  <h2 style="flex:1 1 260px">Finanzas</h2>
+  <label style="flex:1 1 150px">Mostrar<select id="fiFil"><option value="">Todos los que deben</option><option value="rojo">Rojo</option><option value="amarillo">Amarillo</option><option value="verde">Verde</option><option value="nota">Con comentario</option></select></label>
+  <label style="flex:2 1 200px">Buscar<input id="fiBus" type="search" placeholder="Cliente, zona o teléfono"></label>
+ </div>
+ <div class="kpis" id="fiRes"></div>
+ <div class="box"><h3>Deudas por cliente, en orden de prioridad</h3>
+  <p class="mut" style="margin-top:-6px" id="fiAyuda"></p>
+  <div class="scroll"><table class="stack" id="fiTabla"></table></div></div>
+ <div id="fiDir"></div>
+</section>
+
 <section data-v="procesos">
  <div class="bar">
   <h2 style="flex:1 1 260px">Procesos del día y seguimiento</h2>
@@ -252,6 +271,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  </div>
  <div class="box" style="margin-bottom:24px"><h3>Recorrido de un pedido</h3><div class="flow" id="fxFlow"></div></div>
  <div class="kpis" id="fxRes"></div>
+ <div class="box" id="fxMis" style="margin-bottom:26px"></div>
  <div class="lanes" id="fxLanes"></div>
  <div class="grid2" style="margin-top:26px">
   <div class="box"><h3>Tareas de la semana</h3><div id="fxSem"></div></div>
@@ -445,6 +465,8 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  </div>
  <div class="two"><label>Estado<select id="cEstado"><option value="activo">Activo</option><option value="prospecto">Prospecto (cartera nueva)</option><option value="pausa">En pausa</option><option value="congelado">Congelado (no le seguimos vendiendo)</option><option value="perdido">Perdido (baja)</option></select></label>
   <label>Deuda anterior a la app<input id="cSaldo" type="number" inputmode="decimal" placeholder="0"></label></div>
+ <label class="dirOnly" style="flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="cGrande" style="width:auto"> Cliente grande (marcado a mano): para darlo de baja hace falta autorización de Dirección</label>
+ <div id="cProt" class="mut"></div>
  <details><summary>Precios especiales de este cliente</summary><p class="mut" style="margin:0 0 8px">Dejá vacío para usar su lista. Huevos por cajón, extras por unidad.</p><div id="cPrecios" style="display:grid;gap:8px"></div></details>
  <label>Notas<textarea id="cNotas" placeholder="Horario de recepción, quién recibe…"></textarea></label>
  <div id="cErr" class="red"></div>
@@ -507,9 +529,9 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alertaDias:15,camionetas:['Sprinter','Berlingo'],...S.cfg});
 
 /* ---------- navegación ---------- */
-const VIEWS=['inicio','panel','procesos','pedidos','carga','reparto','local','caja','clientes','productos'];
+const VIEWS=['inicio','panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos'];
 let REP=null,USER=null;
-const PERF={direccion:{t:'Dirección',v:['panel','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['pedidos','local','clientes','procesos']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
+const PERF={direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['panel','procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
 const perfKey=t=>{const n=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return n.startsWith('dir')?'direccion':n.startsWith('ven')||n.startsWith('ped')||n.startsWith('tom')?'ventas':n.startsWith('car')||n.startsWith('arm')?'carga':n.startsWith('dep')||n.startsWith('alm')?'deposito':'reparto'};
 const REPS=()=>Array.isArray(S.cfg.repartidores)?S.cfg.repartidores:[];
 const USERS=()=>Array.isArray(S.cfg.usuarios)?S.cfg.usuarios:REPS().map(r=>({...r,perfil:'reparto'}));
@@ -521,6 +543,7 @@ const tiene=p=>PFS(USER).includes(p);
 function applyUser(){REP=USER&&USER.perfil==='reparto'&&PFS(USER).length===1?USER:null;document.body.classList.toggle('rep',!!REP);document.body.classList.toggle('logged',!!USER);
  const al=USER?['inicio',...VW(USER)]:null;$$('#nav a').forEach(a=>a.hidden=al?!al.includes(a.dataset.t):a.dataset.t==='inicio');
  if(USER){$('#uNom').textContent='Hola, '+USER.nombre;$('#uPerf').textContent=PFS(USER).map(p=>PERF[p]?.t||p).join(' + ')+(USER.camioneta?' · '+USER.camioneta:'')}
+ const pa=$('#nav a[data-t="panel"]');if(pa){const dir=!USER||PFS(USER).includes('direccion');pa.querySelector('.nl').textContent=dir?'Panel de Dirección':'Seguimiento';pa.querySelector('.ns').textContent=dir?'Panel':'Seguim.'}
  if(REP){$('#rRep').value=REP.nombre;ls.set('lc_rep',REP.nombre)}}
 function setUser(u){USER=u;if(u)ls.set('lc_user',JSON.stringify(u));else{try{localStorage.removeItem('lc_user');localStorage.removeItem('lc_repmode')}catch(e){}}
  applyUser();if(u)location.hash='#inicio';route();if(db)render()}
@@ -575,7 +598,7 @@ function render(){
  $('#provs').innerHTML=[...new Set([...S.pro.map(p=>p.proveedor),...S.stk.map(s=>s.proveedor)].filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
  camOpts($('#pCam'),1);camOpts($('#rCam'),1);
  const kr=$('#kRep'),kc=kr.value;kr.innerHTML='<option value="">Todos</option>'+r.map(x=>`<option>${esc(x)}</option>`).join('');kr.value=r.includes(kc)?kc:'';
- renderInicio();renderCarga();renderLocal();renderPanel();renderProcesos();renderPedidos();renderReparto();renderCaja();renderClientes();renderProductos();
+ renderInicio();renderCarga();renderLocal();renderPanel();renderProcesos();renderPedidos();renderReparto();renderCaja();renderClientes();renderProductos();if(typeof renderFinanzas==='function'){renderFinanzas();syncProtegidos()}
 }
 function bars(list,cls='',goal){const mx=Math.max(1,(goal||0)*1.15,...list.map(x=>x[1]));
  return list.length?`<div class="rows">${list.map(([k,v,t])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div class="fill ${cls}" style="width:${(v/mx*100).toFixed(1)}%"></div>${goal?`<div class="goal" style="left:${(goal/mx*100).toFixed(1)}%"></div>`:''}</div><b>${esc(t??money(v))}</b></div>`).join('')}</div>`:'<p class="mut">Sin datos en el período.</p>'}
@@ -593,6 +616,7 @@ function renderPanel(){
  let caj=0,marg=0,conCosto=0;for(const x of ent)for(const i of x.items||[]){const p=proById(i.productoId);if(esHuevo(p))caj+=baseOf(i)/12;const c=costoLinea(i);if(c!=null){marg+=(+i.cant||0)*(+i.precio||0)-c;conCosto+=(+i.cant||0)*(+i.precio||0)}}
  const cies=S.cie.filter(c=>c.fecha>=a&&c.fecha<=b),difCaja=cies.reduce((s,c)=>s+(+c.dif||0),0);
  const pp=S.ped.filter(x=>x.fecha>=a&&x.fecha<=b&&x.estado!=='cancelado'),ppE=pp.filter(x=>x.estado==='entregado').length,ppF=pp.filter(x=>x.estado==='fallido').length,ppP=pp.length-ppE-ppF,ppM=pp.reduce((s,x)=>s+(+x.total||0),0);
+ const DIR=!USER||tiene('direccion');$('#ajustes').hidden=!DIR;
  $('#kpis').innerHTML=[
   [ppP&&b<h?'bad':'',`${ppE} / ${pp.length}`,`Pedidos entregados de los tomados (${money(ppM)} pedido${ppP?` · ${ppP} pendientes`:''}${ppF?` · ${ppF} no entregados`:''})`],
   ['hl',money(vend),'Vendido ('+ent.length+' entregas)'],
@@ -603,7 +627,7 @@ function renderPanel(){
   ['',num(caj,1),'Cajones de huevo vendidos'],
   ['',conCosto?Math.round(marg/conCosto*100)+'%':'—',conCosto?`Margen bruto ${money(marg)}`:'Margen: cargá costos'],
   [difCaja?'bad':'',cies.length?money(difCaja):'—',cies.length?`Diferencias de caja (${cies.length} cierres)`:'Sin cierres de caja'],
- ].map(([c,v,t])=>`<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join('');
+ ].filter((k,i)=>DIR||[0,1,2,5,6].includes(i)).map(([c,v,t])=>`<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join('');
  const ds=[];for(let i=13;i>=0;i--)ds.push(addDays(h,-i));
  const vd=ds.map(d=>S.mov.filter(x=>x.tipo==='entrega'&&x.fecha===d).reduce((s,x)=>s+(+x.total||0),0)),mx=Math.max(1,...vd);
  // clientes por día de semana
@@ -620,6 +644,17 @@ function renderPanel(){
  const motivos={};for(const x of mv.filter(x=>x.tipo==='visita'))motivos[x.motivo||'Otro']=(motivos[x.motivo||'Otro']||0)+1;
  const pros=S.cli.filter(c=>c.estado==='prospecto');
  const sinCerrar=[...new Set(S.mov.filter(x=>x.fecha<h&&x.fecha>=addDays(h,-7)&&x.medio==='efectivo'&&!x.recibido).map(x=>fmtD(x.fecha)+' · '+(x.repartidor||'sin nombre')))];
+ const vDia=`<div class="box"><h3>Ventas por día, últimas 2 semanas</h3>
+  <div class="cols">${vd.map((v,i)=>`<div class="${ds[i]===h?'t':''}" style="height:${(v/mx*100).toFixed(1)}%" title="${esc(fmtD(ds[i])+': '+money(v))}"></div>`).join('')}</div>
+  <div class="colx">${ds.map(d=>`<span>${dOf(d).getDate()}</span>`).join('')}</div>
+  <p class="mut">Mejor día: ${money(mx===1?0:mx)}. La barra negra es hoy.</p></div>`;
+ if(!DIR){const dr=(typeof deudores==='function'?deudores():[]).filter(r=>r.sem==='rojo').slice(0,6);
+  $('#panelBody').innerHTML=`${vDia}<div class="box"><h3>Ventas por repartidor</h3>${bars(Object.entries(porRep).sort((x,y)=>y[1]-x[1]))}</div>
+  <div class="box"><h3>Ventas por producto</h3>${bars(Object.entries(porPro).sort((x,y)=>y[1]-x[1]).slice(0,10),'b')}</div>
+  <div class="box"><h3>Deudas en rojo</h3>${dr.length?`<ul class="list">${dr.map(r=>`<li><span><i class="sem rojo"></i><b>${esc(r.c.nombre)}</b> <span class="mut">${esc(r.c.telefono||'sin teléfono')}</span></span><span class="red">${money(r.s)}</span></li>`).join('')}</ul>`:'<p class="mut">Nadie en rojo.</p>'}<p><a href="#finanzas">Ver todas las deudas en Finanzas</a></p></div>
+  <div class="box"><h3>Clientes fuera de su frecuencia</h3>${fuera.length?`<ul class="list">${fuera.map(([c,f])=>`<li><span>${esc(c.nombre)}</span><span class="mut">compraba cada ${num(f.f,1)} días · hace ${f.des}</span></li>`).join('')}</ul>`:'<p class="mut">Todos compran en su frecuencia.</p>'}</div>
+  <div class="box"><h3>Cartera nueva</h3><p><b style="font-size:28px">${pros.length}</b> prospectos por convertir</p></div>`;
+  $('#demo').innerHTML='';renderDir();return}
  $('#panelBody').innerHTML=`<div class="box" style="grid-column:1/-1">${alertaHTML()}</div>
  <div class="box"><h3>Ventas por día, últimas 2 semanas</h3>
   <div class="cols">${vd.map((v,i)=>`<div class="${ds[i]===h?'t':''}" style="height:${(v/mx*100).toFixed(1)}%" title="${esc(fmtD(ds[i])+': '+money(v))}"></div>`).join('')}</div>
@@ -671,7 +706,7 @@ function sinPedir(){const lim=+CFG().alertaDias||15,h=hoy(),u={};
 function alertaHTML(){const l=sinPedir(),lim=CFG().alertaDias,sal=saldos();
  return `<h3>Clientes que no piden hace más de ${lim} días</h3><p class="mut" style="margin-top:-6px">Escribiles hoy. Si no conviene seguir con alguno, congelalo (sale de la ruta y de las alertas) o dalo de baja. “Ya le escribí” lo saca de la lista por 7 días.</p>
  ${l.length?`<ul class="list">${l.map(([c,d,u])=>{const tel=(c.telefono||'').replace(/\D/g,''),msg=encodeURIComponent(`Hola ${c.nombre}! Te escribimos de Las Catalinas. Hace unos días que no te pasamos huevos, ¿te armamos un pedido para tu próximo día de entrega?`),s=sal[c.id]||0;
-  return `<li><span><b>${esc(c.nombre)}</b> <span class="mut">${esc(c.zona||'')} · ${esc(diasTxt(c))}</span><div class="mut">Último pedido ${esc(fmtD(u))} · hace <b class="red">${d} días</b>${s>0?' · debe '+money(s):''}${c.contactado?' · último contacto '+esc(fmtD(c.contactado)):''}</div></span><span class="acts">${tel?`<a class="btn pri" href="https://wa.me/${tel.length===10?'549'+tel:tel}?text=${msg}">WhatsApp</a>`:'<span class="mut" style="align-self:center">sin teléfono</span>'}<button type="button" data-ya="${esc(c.id)}">Ya le escribí</button><button type="button" data-frz="${esc(c.id)}">Congelar</button><button type="button" class="danger" data-baja="${esc(c.id)}">Dar de baja</button></span></li>`}).join('')}</ul>`:'<p class="okc">Todos los clientes activos pidieron en los últimos '+lim+' días.</p>'}`}
+  return `<li><span><b>${esc(c.nombre)}</b> <span class="mut">${esc(c.zona||'')} · ${esc(diasTxt(c))}</span><div class="mut">Último pedido ${esc(fmtD(u))} · hace <b class="red">${d} días</b>${s>0?' · debe '+money(s):''}${c.contactado?' · último contacto '+esc(fmtD(c.contactado)):''}</div></span><span class="acts">${tel?`<a class="btn pri" href="https://wa.me/${tel.length===10?'549'+tel:tel}?text=${msg}">WhatsApp</a>`:'<span class="mut" style="align-self:center">sin teléfono</span>'}<button type="button" data-ya="${esc(c.id)}">Ya le escribí</button><button type="button" data-frz="${esc(c.id)}">Congelar</button>${c.bajaPedida?'<span class="chip warn">Baja pedida a Dirección</span>':`<button type="button" class="danger" data-baja="${esc(c.id)}">${typeof necesitaAut==='function'&&necesitaAut(c)?'Pedir baja a Dirección':'Dar de baja'}</button>`}</span></li>`}).join('')}</ul>`:'<p class="okc">Todos los clientes activos pidieron en los últimos '+lim+' días.</p>'}`}
 
 /* ---------- procesos del día ---------- */
 const LANES=[['mili','Mili · pedidos y ventas','r-mili'],['dep','Depósito · Nico O.','r-dep'],['cho','Choferes · Nico C. y Mique','r-cho'],['adm','Administración · Matías','r-adm']];
@@ -716,6 +751,7 @@ function renderProcesos(){
  const hist=[];for(let i=6;i>=0;i--){const d=addDays(f,-i),n=Object.keys(chkDoc(d)?.done||{}).filter(k=>PASOS.some(p=>p.id===k)).length;hist.push([fmtD(d),n,Math.round(n/PASOS.length*100)+'%'])}
  $('#fxHist').innerHTML=bars(hist,'g');
  $('#fxAlerta').innerHTML=alertaHTML();
+ if(typeof renderMis==='function')renderMis(f);
 }
 document.addEventListener('change',e=>{const t=e.target,f=$('#fxFecha').value||hoy();
  if(t.dataset.step)tick(f,t.dataset.step,t.checked);else if(t.dataset.sem)tick('sem-'+lunes(f),t.dataset.sem,t.checked)});
@@ -1025,15 +1061,18 @@ $('#cDias').innerHTML=DIAS.map(([n,t])=>`<label><input type="checkbox" id="cD${n
 function abrirCliente(id){editC=id?cliById(id):null;const c=editC||{};
  $('#cTit').textContent=editC?'Editar cliente':'Nuevo cliente';camOpts($('#cCam'));
  $('#cNombre').value=c.nombre||'';$('#cDir').value=c.direccion||'';$('#cTel').value=c.telefono||'';$('#cZona').value=c.zona||'';$('#cRep').value=c.repartidor||'';$('#cCam').value=c.camioneta||'';
- $('#cTipo').value=c.tipo||'Almacén';$('#cLista').value=String(c.lista||1);$('#cPago').value=c.pagoHabitual||'efectivo';$('#cEstado').value=c.estado||'activo';$('#cSaldo').value=c.saldoInicial||'';$('#cNotas').value=c.notas||'';
+ $('#cTipo').value=c.tipo||'Almacén';$('#cLista').value=String(c.lista||1);$('#cPago').value=c.pagoHabitual||'efectivo';$('#cEstado').value=c.estado||'activo';$('#cSaldo').value=c.saldoInicial||'';$('#cNotas').value=c.notas||'';$('#cGrande').checked=!!c.grande;$$('.dirOnly').forEach(x=>x.hidden=!esDir());
+ const pr=editC?protInfo(editC):null;$('#cProt').innerHTML=pr&&pr.prot?`🔒 ${esc(pr.por)}. ${esDir()?'Mili necesita tu autorización para darlo de baja.':'Para darlo de baja (Perdido) se pide autorización a Dirección.'}${c.bajaPedida?` <b>Baja pedida por ${esc(c.bajaPedida.por||'')}.</b>`:''}`:'';
  DIAS.forEach(([n])=>$('#cD'+n).checked=(c.dias||[]).includes(n));
  $('#cPrecios').innerHTML=S.pro.filter(p=>p.estado!=='inactivo').map(p=>`<label style="display:grid;grid-template-columns:minmax(0,1fr) 130px;align-items:center;gap:8px;color:var(--ink)">${esc(p.nombre)} <span class="mut">(lista: ${money(lista(p,c.lista||1))})</span><input type="number" inputmode="decimal" data-pe="${esc(p.id)}" value="${esc(c.preciosEsp?.[p.id]??'')}"></label>`).join('')||'<p class="mut">Cargá productos primero.</p>';
- $('#cBorrar').style.display=editC?'':'none';$('#cBorrar').textContent='Borrar';$('#cErr').textContent='';dC.showModal()}
+ $('#cBorrar').style.display=editC&&esDir()?'':'none';$('#cBorrar').textContent='Borrar';$('#cErr').textContent='';dC.showModal()}
 $('#fC').addEventListener('submit',async e=>{e.preventDefault();if(sending)return;
  const pe={};$$('#cPrecios [data-pe]').forEach(i=>{if(+i.value)pe[i.dataset.pe]=+i.value});
  const d={nombre:$('#cNombre').value.trim(),direccion:$('#cDir').value.trim(),telefono:$('#cTel').value.trim(),zona:$('#cZona').value.trim(),repartidor:$('#cRep').value.trim(),camioneta:$('#cCam').value,tipo:$('#cTipo').value,lista:+$('#cLista').value,pagoHabitual:$('#cPago').value,estado:$('#cEstado').value,saldoInicial:+$('#cSaldo').value||0,notas:$('#cNotas').value.trim(),dias:DIAS.map(d=>d[0]).filter(n=>$('#cD'+n).checked),preciosEsp:pe};
  if(!d.nombre)return;
- sending=true;try{if(editC){const {id,...rest}=editC;await db.doc('clientes/'+id).set({...rest,...d})}else{d.creado=hoy();await db.collection('clientes').add(d)}dC.close()}catch(err){$('#cErr').textContent=errTxt(err)}sending=false});
+ if(esDir())d.grande=$('#cGrande').checked;
+ let aviso='';if(editC&&d.estado==='perdido'&&(editC.estado||'activo')!=='perdido'){if(necesitaAut(editC)){d.estado=editC.estado||'activo';d.bajaPedida={por:USER?.nombre||'',ts:Date.now(),fecha:hoy(),motivo:'Desde la ficha del cliente'};aviso='Es un cliente grande o con deuda: se pidió la baja a Dirección.'}else{d.bajaEl=hoy();d.bajaPedida=null}}
+ sending=true;try{if(editC){const {id,...rest}=editC;await db.doc('clientes/'+id).set({...rest,...d})}else{d.creado=hoy();await db.collection('clientes').add(d)}dC.close();if(aviso)note(aviso)}catch(err){$('#cErr').textContent=errTxt(err)}sending=false});
 $('#cBorrar').addEventListener('click',async e=>{const b=e.currentTarget;if(b.textContent==='Borrar'){b.textContent='¿Seguro? Tocá de nuevo';return}
  try{await db.doc('clientes/'+editC.id).delete();dC.close()}catch(err){$('#cErr').textContent=errTxt(err)}});
 
@@ -1128,7 +1167,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t
  else if(t.dataset.npd)pdOpen(null,t.dataset.npd);
  else if(t.dataset.ya)db.doc('clientes/'+t.dataset.ya).update({contactado:hoy()}).catch(err=>note(errTxt(err)));
  else if(t.dataset.frz)db.doc('clientes/'+t.dataset.frz).update({estado:'congelado',congeladoEl:hoy()}).catch(err=>note(errTxt(err)));
- else if(t.dataset.baja){if(t.textContent!=='¿Seguro?'){t.textContent='¿Seguro?';return}db.doc('clientes/'+t.dataset.baja).update({estado:'perdido',bajaEl:hoy()}).catch(err=>note(errTxt(err)))}
+ else if(t.dataset.baja){const c=cliById(t.dataset.baja),pa=necesitaAut(c);if(t.textContent!=='¿Seguro?'&&!pa){t.textContent='¿Seguro?';return}if(pa){pedirBaja(c,'Sin pedir hace más de '+CFG().alertaDias+' días');return}db.doc('clientes/'+t.dataset.baja).update({estado:'perdido',bajaEl:hoy(),bajaPedida:null}).catch(err=>note(errTxt(err)))}
  else if(t.dataset.st){const i=t.parentElement.querySelector('.nq');i.value=Math.max(0,(+i.value||0)+(+t.dataset.st))||'';proxRes()}
  else if(t.id==='eTodo'){$$('#ePed [data-pi]').forEach(x=>{if(!x.checked){x.checked=true;pedTick(+x.dataset.pi,true)}});cobManual=false;eSync()}
  else if(t.hasAttribute('data-close'))t.closest('dialog').close();
@@ -1214,8 +1253,9 @@ function redesHTML(){
  <b>Ideas para probar</b>
  <ol style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px">${RED.ideas.map(([t,d])=>`<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol>`}
 var ECOL={'Hecho':'var(--ok)','En curso':'var(--blue)','Bloqueado':'var(--red)','Por hacer':'var(--mut)'};
-function planHTML(){
- const T=PLAN_T(),h=hoy(),ini=T.reduce((m,t)=>t.ini<m?t.ini:m,'9999'),fin=T.reduce((m,t)=>t.fin>m?t.fin:m,'0000');
+var PLAN_VENTAS=['Mili','Repartidores','Nico'];
+function planHTML(rs){
+ const T=rs?PLAN_T().filter(t=>rs.includes(t.resp)):PLAN_T(),h=hoy(),ini=T.reduce((m,t)=>t.ini<m?t.ini:m,'9999'),fin=T.reduce((m,t)=>t.fin>m?t.fin:m,'0000');
  const d0=addDays(ini,-((dOf(ini).getDay()+6)%7)),tot=diff(d0,fin)+1,pc=d=>Math.max(0,Math.min(100,diff(d0,d)/tot*100));
  const hechas=T.filter(t=>t.est==='Hecho').length,atr=T.filter(t=>t.est!=='Hecho'&&t.fin<h),curso=T.filter(t=>t.est==='En curso').length,blq=T.filter(t=>t.est==='Bloqueado').length;
  const deb=T.filter(t=>t.ini<=h).length,debH=T.filter(t=>t.ini<=h&&t.est==='Hecho').length;
@@ -1223,10 +1263,10 @@ function planHTML(){
  const vis=T.filter(t=>planFiltro==='todas'||(planFiltro==='atr'?t.est!=='Hecho'&&t.fin<h:t.est!=='Hecho'));
  const fases=[...new Set(vis.map(t=>t.fase))].sort();
  const row=t=>{const late=t.est!=='Hecho'&&t.fin<h;return `<div class="gRow"><div class="gTit"><span title="${esc(t.t)}">${esc(t.t)}</span><small class="mut">${esc(t.resp)} · ${fmtD(t.ini)} a ${fmtD(t.fin)}</small>
-  <select data-pt="${esc(t.id)}">${Object.keys(ECOL).map(e=>`<option${e===t.est?' selected':''}>${e}</option>`).join('')}</select></div>
+  <select data-pt="${esc(t.id)}"${rs&&t.resp!=='Mili'?' disabled title="Solo Dirección cambia esta tarea"':''}>${Object.keys(ECOL).map(e=>`<option${e===t.est?' selected':''}>${e}</option>`).join('')}</select></div>
   <div class="gBar"><i style="left:${pc(t.ini)}%;width:${Math.max(1.2,pc(addDays(t.fin,1))-pc(t.ini))}%;background:${ECOL[t.est]||'var(--mut)'};${late?'outline:2px solid var(--red);outline-offset:1px':''}" title="${esc(t.est)}${late?' · atrasada':''}"></i></div></div>`};
  return `<h3>Seguimiento del plan de trabajo</h3>
- <p class="mut">Las ${T.length} tareas del Gantt del plan de mejora. Cambiá el estado de cada una acá y queda guardado para Matías y para vos.</p>
+ <p class="mut">${rs?`Las ${T.length} tareas del plan de mejora que son de Mili, de los repartidores y del almacén (Nico). Mili puede cambiar el estado de las suyas; el resto lo actualiza Dirección.`:`Las ${T.length} tareas del Gantt del plan de mejora. Cambiá el estado de cada una acá y queda guardado para Matías y para vos.`}</p>
  <div class="kpis" style="margin:10px 0">
   <div class="kpi hl"><b>${Math.round(hechas/T.length*100)}%</b><span>Hecho del plan (${hechas} de ${T.length})</span></div>
   <div class="kpi"><b>${debH} / ${deb}</b><span>Hechas de las que ya deberían haber arrancado</span></div>
@@ -1251,11 +1291,12 @@ function pedVsEntHTML(){const [a,b]=periodo(),cams=[...new Set([...CFG().camione
  ${dias.length>1?`<div style="display:flex;gap:6px;align-items:flex-end;margin-top:12px">${dias.map(d=>{const l=pp.filter(x=>x.fecha===d),e=l.filter(x=>x.estado==='entregado').length,mx=Math.max(1,...dias.map(dd=>pp.filter(x=>x.fecha===dd).length));
   return `<div style="flex:1;text-align:center"><div style="height:70px;display:flex;align-items:flex-end;justify-content:center;gap:2px"><i style="width:40%;background:var(--line);height:${l.length/mx*100}%" title="Tomados ${l.length}"></i><i style="width:40%;background:var(--ok);height:${e/mx*100}%" title="Entregados ${e}"></i></div><small class="mut">${fmtD(d)}</small></div>`}).join('')}</div><p class="mut" style="font-size:12px">Gris: tomados · Verde: entregados.</p>`:''}`}
 function renderDir(){const el=$('#dirExtra');if(!el||typeof PLAN0==='undefined')return;
- if(USER&&!tiene('direccion')){el.innerHTML='';return}
- el.innerHTML=`<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
+ if(USER&&!tiene('direccion')){el.innerHTML=tiene('ventas')?`<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML(PLAN_VENTAS)}</div>`:'';return}
+ const bj=S.cli.filter(c=>c.bajaPedida&&c.estado!=='perdido');
+ el.innerHTML=`${bj.length?`<div class="box" style="grid-column:1/-1;border-color:var(--red)">${bajasHTML()}</div>`:''}<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
 document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-pt]');if(!s)return;
  const T=PLAN_T().map(t=>t.id===s.dataset.pt?{...t,est:s.value}:t);PLAN={...(PLAN||{}),tareas:T};renderDir();
- try{await db.doc('config/plan').set({tareas:T,actualizado:Date.now(),por:USER?.nombre||''});$('#planMsg').textContent='Guardado.'}catch(err){$('#planMsg').textContent=errTxt(err)}});
+ try{await db.doc('config/plan').set({tareas:T,actualizado:Date.now(),por:USER?.nombre||''});if(!tiene('direccion'))render();$('#planMsg').textContent='Guardado.'}catch(err){$('#planMsg').textContent=errTxt(err)}});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pf]');if(!b)return;planFiltro=b.dataset.pf;renderDir()});
 function subPlan(){db.doc('config/plan').onSnapshot(s=>{PLAN=s.exists?s.data():null;renderDir()},()=>{})}
 
@@ -1277,6 +1318,7 @@ function hojasDe(v){const sal=saldos(),{m:st,comp}=stocks(),uc=ultConteo(),[a,b]
   case 'reparto':{const f=$('#rFecha')?.value||hoy();return {['Reparto '+f]:S.mov.filter(x=>x.fecha===f&&!esLocal(x)).map(filaMov),['Pedidos '+f]:S.ped.filter(x=>x.fecha===f).map(filaPed)}}
   case 'caja':return {Cierres:S.cie.map(c=>{const o={};for(const [k,x] of Object.entries(c))if(typeof x!=='object')o[k]=x;return o}),Movimientos:S.mov.map(filaMov)};
   case 'carga':return {Despachos:S.des.map(d=>({Fecha:d.fecha,Camioneta:d.camioneta,Estado:d.estado,Remito:d.remito||'','Armado por':d.armadoPor||'','Despachado por':d.despachadoPor||'','Recibido por':d.recibidoPor||'',Faltante:d.faltante||''})),Pedidos:S.ped.filter(x=>x.fecha>=hoy()).map(filaPed)};
+  case 'finanzas':return {Deudas:deudores().map(r=>({Prioridad:r.sem,'Elegido a mano':r.c.semaforo?'sí':'no',Cliente:r.c.nombre,Teléfono:r.c.telefono||'',Zona:r.c.zona||'',Deuda:r.s,'Entregas a cuenta (60 días)':r.reit,'Último pago':r.up||'','Días sin pagar':r.dsp??'',Comentario:r.c.deudaNota||''}))};
   case 'procesos':return {'Plan de trabajo':PLAN_T().map(t=>({Tarea:t.t,Estado:t.est,Responsable:t.resp,Fase:t.fase,Frente:t.frente,Inicio:t.ini,Fin:t.fin,Prioridad:t.pri}))};
   default:return {['Ventas '+a+' a '+b]:S.mov.filter(per).map(filaMov),['Pedidos '+a+' a '+b]:S.ped.filter(per).map(filaPed),'Deudores':cli().filter(c=>c.Deuda>0).sort((x,y)=>y.Deuda-x.Deuda),'Stock':pro(),'Plan de trabajo':PLAN_T().map(t=>({Tarea:t.t,Estado:t.est,Responsable:t.resp,Inicio:t.ini,Fin:t.fin}))};
  }}
@@ -1290,6 +1332,108 @@ async function bajarExcel(){const v=curView(),hs=hojasDe(v),nom=`las-catalinas-$
 document.addEventListener('click',e=>{if(e.target.id==='xlsBtn')bajarExcel().catch(err=>note('No se pudo armar el Excel: '+err.message))});
 function verXls(){const b=$('#xlsBtn');if(b)b.hidden=!(USER?tiene('direccion'):true)}
 setInterval(verXls,1500);
+
+/* ---------- deudas, semáforo y clientes protegidos ---------- */
+var SEMR={rojo:0,amarillo:1,verde:2},SEMT={rojo:'Rojo',amarillo:'Amarillo',verde:'Verde'};
+function CFGF(){return {deudaRojo:300000,deudaAmarillo:100000,grandeCajSem:5,...S.cfg}}
+// Cajones de huevo por semana, promedio de las últimas 4 semanas.
+function cajSemana(id){const d=addDays(hoy(),-27);let b=0;for(const x of S.mov)if(x.tipo==='entrega'&&x.clienteId===id&&x.fecha>=d)for(const i of x.items||[])if(esHuevo(proById(i.productoId)))b+=baseOf(i);return b/12/4}
+function protInfo(c,sal){if(!c)return {prot:false};const s=(sal||saldos())[c.id]||0,cs=cajSemana(c.id),g=CFGF().grandeCajSem,r=[];
+ if(c.grande)r.push('Cliente grande (marcado a mano)');else if(cs>=g)r.push(`Cliente grande (${num(cs,1)} cajones por semana, el límite es ${g})`);
+ if(s>0)r.push('Debe '+money(s));return {prot:r.length>0,por:r.join(' · '),grande:!!c.grande||cs>=g,deuda:s}}
+function esDir(){return !USER||tiene('direccion')}
+function necesitaAut(c){return !!c&&!esDir()&&(protInfo(c).prot||!!c.protegido)}
+async function pedirBaja(c,motivo){try{await db.doc('clientes/'+c.id).update({bajaPedida:{por:USER?.nombre||'',ts:Date.now(),fecha:hoy(),motivo}});note('Se pidió a Dirección la baja de '+c.nombre+'.')}catch(err){note(errTxt(err))}}
+function bajasHTML(){const l=S.cli.filter(c=>c.bajaPedida&&c.estado!=='perdido'),sal=saldos();
+ return `<h3>Bajas de clientes para autorizar</h3>${l.length?`<ul class="list">${l.map(c=>{const p=protInfo(c,sal);return `<li><span><b>${esc(c.nombre)}</b> <span class="mut">${esc(c.zona||'')}</span><div class="mut">Pedida por ${esc(c.bajaPedida.por||'')} el ${esc(fmtD(c.bajaPedida.fecha||hoy()))} · ${esc(c.bajaPedida.motivo||'')}${p.por?' · '+esc(p.por):''}</div></span><span class="acts">${tiene('direccion')||!USER?`<button type="button" class="danger" data-bok="${esc(c.id)}">Autorizar baja</button><button type="button" data-bno="${esc(c.id)}">Rechazar</button>`:'<span class="mut">Esperando a Dirección</span>'}</span></li>`}).join('')}</ul>`:'<p class="mut">No hay bajas pendientes.</p>'}`}
+document.addEventListener('click',e=>{const t=e.target;
+ if(t.dataset?.bok)db.doc('clientes/'+t.dataset.bok).update({estado:'perdido',bajaEl:hoy(),bajaPedida:null,bajaAutorizo:USER?.nombre||''}).catch(err=>note(errTxt(err)));
+ else if(t.dataset?.bno)db.doc('clientes/'+t.dataset.bno).update({bajaPedida:null}).catch(err=>note(errTxt(err)))});
+// Con Dirección adentro, la app mantiene la marca "protegido" que usan las reglas de la base.
+var protTs=0;
+function syncProtegidos(){if(!db||!USER||!tiene('direccion')||!S.ok.cli||!S.ok.mov||!S.ok.pro||Date.now()-protTs<60000)return;protTs=Date.now();
+ const sal=saldos();for(const c of S.cli){const p=protInfo(c,sal).prot;if(!!c.protegido!==p)db.doc('clientes/'+c.id).update({protegido:p}).catch(()=>{})}}
+function deudores(){if(!SEMT)return [];const sal=saldos(),h=hoy(),d60=addDays(h,-59),f=CFGF(),r=[];
+ for(const c of S.cli){const s=sal[c.id]||0;if(s<=0)continue;
+  const mv=S.mov.filter(x=>x.clienteId===c.id),reit=mv.filter(x=>x.tipo==='entrega'&&x.fecha>=d60&&(+x.total||0)>(+x.cobrado||0)).length;
+  const up=mv.filter(x=>(+x.cobrado||0)>0).map(x=>x.fecha).sort().at(-1)||'',dsp=up?diff(up,h):null;
+  const auto=s>=f.deudaRojo||reit>=3||(dsp!=null&&dsp>30)?'rojo':s>=f.deudaAmarillo||reit>=2||(dsp!=null&&dsp>15)||(!up&&s>0&&+c.saldoInicial>0)?'amarillo':'verde';
+  r.push({c,s,reit,up,dsp,auto,sem:SEMT[c.semaforo]?c.semaforo:auto})}
+ return r.sort((a,b)=>SEMR[a.sem]-SEMR[b.sem]||b.s-a.s)}
+function keepInputs(root){const v={};root&&root.querySelectorAll('input[data-keep]').forEach(i=>{if(i.value)v[i.dataset.keep]=i.value});const fa=document.activeElement?.dataset?.keep;return ()=>{for(const [k,x] of Object.entries(v)){const i=root.querySelector(`input[data-keep="${CSS.escape(k)}"]`);if(i)i.value=x}if(fa){const i=root.querySelector(`input[data-keep="${CSS.escape(fa)}"]`);if(i){i.focus();i.setSelectionRange?.(i.value.length,i.value.length)}}}}
+function renderFinanzas(){const tb=$('#fiTabla');if(!tb||!SEMT)return;
+ const f=CFGF(),fil=$('#fiFil').value,q=$('#fiBus').value.trim().toLowerCase(),h=hoy(),d7=addDays(h,-6);
+ const all=deudores(),cnt=k=>all.filter(r=>r.sem===k).length,tot=all.reduce((s,r)=>s+r.s,0);
+ const m7=S.mov.filter(x=>x.fecha>=d7&&x.fecha<=h),cob7=m7.reduce((s,x)=>s+(+x.cobrado||0),0),ac7=m7.filter(x=>x.tipo==='entrega').reduce((s,x)=>s+Math.max(0,(+x.total||0)-(+x.cobrado||0)),0);
+ $('#fiAyuda').textContent=`El color sale solo: rojo si debe ${money(f.deudaRojo)} o más, si en los últimos 60 días le dejamos 3 entregas o más a cuenta, o si hace más de 30 días que no paga. Amarillo desde ${money(f.deudaAmarillo)}, 2 entregas a cuenta o más de 15 días sin pagar. Si conocés mejor el caso, elegí el color a mano: queda guardado y ordena la lista.`;
+ $('#fiRes').innerHTML=`<div class="kpi hl bad"><b>${money(tot)}</b><span>Deuda en la calle (${all.length} clientes)</span></div><div class="kpi ${cnt('rojo')?'bad':''}"><b>${cnt('rojo')}</b><span><i class="sem rojo"></i>En rojo</span></div><div class="kpi"><b>${cnt('amarillo')}</b><span><i class="sem amarillo"></i>En amarillo</span></div><div class="kpi"><b>${cnt('verde')}</b><span><i class="sem verde"></i>En verde</span></div><div class="kpi"><b>${money(cob7)}</b><span>Cobrado últimos 7 días</span></div><div class="kpi ${ac7?'bad':''}"><b>${money(ac7)}</b><span>Quedó a cuenta últimos 7 días</span></div>`;
+ let l=all.filter(r=>!fil||(fil==='nota'?!!r.c.deudaNota:r.sem===fil));
+ if(q)l=l.filter(r=>[r.c.nombre,r.c.zona,r.c.telefono].join(' ').toLowerCase().includes(q));
+ const restore=keepInputs(tb);
+ tb.innerHTML=`<thead><tr><th>Prioridad</th><th>Cliente</th><th>Teléfono</th><th>Debe</th><th>Por qué</th><th>Comentario</th></tr></thead><tbody>${l.map(r=>{const c=r.c,tel=(c.telefono||'').replace(/\D/g,''),ns=c.notasDeuda||[];
+  return `<tr><td data-l="Prioridad"><i class="sem ${r.sem}"></i><select data-semc="${esc(c.id)}" aria-label="Prioridad de ${esc(c.nombre)}"><option value=""${c.semaforo?'':' selected'}>Automático (${SEMT[r.auto]})</option>${Object.entries(SEMT).map(([k,t])=>`<option value="${k}"${c.semaforo===k?' selected':''}>${t}</option>`).join('')}</select></td>
+  <td data-l="Cliente"><b>${esc(c.nombre)}</b><div class="mut">${esc(c.zona||'')}${c.camioneta?' · '+esc(c.camioneta):''}</div></td>
+  <td data-l="Teléfono">${tel?`<a href="tel:${esc(tel)}">${esc(c.telefono)}</a> · <a href="https://wa.me/${tel.length===10?'549'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="mut">sin teléfono</span>'}</td>
+  <td data-l="Debe" class="red"><b>${money(r.s)}</b></td>
+  <td data-l="Por qué" class="mut">${r.reit?r.reit+(r.reit===1?' entrega':' entregas')+' a cuenta (60 días)':'sin entregas a cuenta recientes'} · ${r.up?'pagó por última vez el '+esc(fmtD(r.up))+' (hace '+r.dsp+' días)':'sin pagos en la app'}${+c.saldoInicial>0?' · deuda anterior '+money(+c.saldoInicial):''}</td>
+  <td data-l="Comentario">${c.deudaNota?`<div>${esc(c.deudaNota)} <span class="mut">(${esc(c.deudaNotaPor||'')} ${esc(fmtD(c.deudaNotaFecha||h))})</span></div>`:''}${ns.length>1?`<details><summary class="mut">Comentarios anteriores (${ns.length-1})</summary>${ns.slice(0,-1).reverse().map(n=>`<div class="mut">${esc(fmtD(n.fecha))} · ${esc(n.por)}: ${esc(n.t)}</div>`).join('')}</details>`:''}
+   <div style="display:flex;gap:6px;margin-top:4px"><input data-keep="dn-${esc(c.id)}" data-dnc="${esc(c.id)}" placeholder="Ej.: paga el viernes" style="flex:1;min-width:120px"><button type="button" data-dns="${esc(c.id)}">Guardar</button></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Nadie debe en este filtro.</td></tr>'}</tbody>`;
+ restore();renderFiDir()}
+async function guardarNotaDeuda(id){const i=document.querySelector(`[data-dnc="${CSS.escape(id)}"]`),t=(i?.value||'').trim(),c=cliById(id);if(!t||!c)return;
+ const n={t,por:USER?.nombre||'',fecha:hoy(),ts:Date.now()};
+ try{await db.doc('clientes/'+id).update({deudaNota:t,deudaNotaPor:n.por,deudaNotaFecha:n.fecha,notasDeuda:[...(c.notasDeuda||[]),n].slice(-20)});const j=document.querySelector(`[data-dnc="${CSS.escape(id)}"]`);if(j)j.value=''}catch(err){note(errTxt(err))}}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-dns]');if(b)guardarNotaDeuda(b.dataset.dns)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.dnc){e.preventDefault();guardarNotaDeuda(e.target.dataset.dnc)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.semc!=null&&t.dataset.semc)db.doc('clientes/'+t.dataset.semc).update({semaforo:t.value||null}).catch(err=>note(errTxt(err)));else if(t.id==='fiFil')renderFinanzas()});
+document.addEventListener('input',e=>{if(e.target.id==='fiBus')renderFinanzas()});
+// Bloque financiero que ve solo Dirección.
+function renderFiDir(){const el=$('#fiDir');if(!el)return;if(USER&&!tiene('direccion')){el.innerHTML='';return}
+ const h=hoy(),a=addDays(h,-29),mv=S.mov.filter(x=>x.fecha>=a&&x.fecha<=h),ent=mv.filter(x=>x.tipo==='entrega');
+ const vend=ent.reduce((s,x)=>s+(+x.total||0),0),ef=mv.filter(x=>x.medio==='efectivo').reduce((s,x)=>s+(+x.cobrado||0),0),tr=mv.filter(x=>x.medio==='transferencia').reduce((s,x)=>s+(+x.cobrado||0),0);
+ let marg=0,conCosto=0;for(const x of ent)for(const i of x.items||[]){const c=costoLinea(i);if(c!=null){marg+=(+i.cant||0)*(+i.precio||0)-c;conCosto+=(+i.cant||0)*(+i.precio||0)}}
+ const cies=S.cie.filter(c=>c.fecha>=a),dif=cies.reduce((s,c)=>s+(+c.dif||0),0),dias=new Set(ent.map(x=>x.fecha)).size||1;
+ const ds=[];for(let i=13;i>=0;i--)ds.push(addDays(h,-i));
+ const vv=ds.map(d=>[S.mov.filter(x=>x.tipo==='entrega'&&x.fecha===d).reduce((s,x)=>s+(+x.total||0),0),S.mov.filter(x=>x.fecha===d).reduce((s,x)=>s+(+x.cobrado||0),0)]),mx=Math.max(1,...vv.flat());
+ el.innerHTML=`<h2 style="margin:28px 0 4px">Números del negocio <span class="mut" style="font-size:14px;font-weight:400">· solo Dirección</span></h2><p class="mut" style="margin-top:0">Últimos 30 días, con lo cargado en la app.</p>
+ <div class="kpis"><div class="kpi hl"><b>${money(vend)}</b><span>Vendido (${ent.length} entregas, ${money(vend/dias)} por día con venta)</span></div><div class="kpi"><b>${money(ef+tr)}</b><span>Cobrado: ${money(ef)} efectivo · ${money(tr)} transf.</span></div><div class="kpi ${vend>ef+tr?'bad':''}"><b>${money(vend-ef-tr)}</b><span>Vendido menos cobrado (sube la deuda si es positivo)</span></div><div class="kpi"><b>${conCosto?Math.round(marg/conCosto*100)+'%':'—'}</b><span>${conCosto?'Margen bruto '+money(marg):'Margen: faltan costos (saldrán de Treinta)'}</span></div><div class="kpi ${dif?'bad':''}"><b>${cies.length?money(dif):'—'}</b><span>${cies.length?'Diferencias de caja ('+cies.length+' cierres)':'Sin cierres de caja'}</span></div></div>
+ <div class="grid2"><div class="box"><h3>Vendido contra cobrado, últimas 2 semanas</h3><div style="display:flex;gap:4px;align-items:flex-end;height:110px">${vv.map(([v,c],i)=>`<div style="flex:1;display:flex;align-items:flex-end;justify-content:center;gap:1px;height:100%" title="${esc(fmtD(ds[i]))}: vendido ${money(v)} · cobrado ${money(c)}"><i style="width:45%;background:var(--line);height:${v/mx*100}%"></i><i style="width:45%;background:var(--ok);height:${c/mx*100}%"></i></div>`).join('')}</div><div class="colx">${ds.map(d=>`<span>${dOf(d).getDate()}</span>`).join('')}</div><p class="mut" style="font-size:12px">Gris: vendido · Verde: cobrado.</p></div>
+ <div class="box">${bajasHTML()}</div>
+ <div class="box" style="grid-column:1/-1"><h3>Referencia de las planillas <span class="chip warn">preliminar</span></h3><p class="mut" style="margin-top:-6px">Números sacados de las planillas del OneDrive y de las reuniones de diciembre. No están validados con Matías: sirven de referencia hasta que la app y Treinta tengan los datos reales.</p>
+  <ul class="list"><li><span>Costos fijos por día (6 días por semana)</span><b>~ $864.000 a $910.000</b></li><li><span>Cajones por día para cubrir fijos (margen 6.000 a 10.000 por cajón)</span><b>90 a 145</b></li><li><span>Venta medida en junio</span><b>~73 cajones por día</b></li><li><span>Deuda con proveedores</span><b>~ $60,6 M</b></li><li><span>Préstamos y cuotas</span><b>~ $38,6 M + USD 3.300</b></li><li><span>Clientes que deben (planilla de deudores)</span><b>~ $10,7 M</b></li><li><span>Incobrables o en gestión (3 clientes grandes)</span><b>~ $43 M</b></li><li><span>Cheques endosados, varios rebotados</span><b>~ $29,8 M</b></li></ul></div></div>`}
+
+/* ---------- tareas propias en Procesos del día ---------- */
+function slug(t){return (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+var misSel=null,misEdit=null;
+var MIS0=['Difusión del producto del día por WhatsApp y estados (9:00)','Recordatorio de pedido para mañana (11:00)','Escribir a los clientes que no piden hace más de 15 días','Revisar deudas en rojo y anotar qué dijo cada cliente','Cerrar los pedidos de mañana (17:00)','Facturación del día'];
+function misListas(){return S.chk.filter(c=>c.tipo==='lista')}
+function misId(){if(misSel)return misSel;if(USER&&!tiene('direccion'))return 'lista-'+slug(USER.nombre);const l=misListas();return (l.find(x=>/mili/.test(x.id))||l[0])?.id||'lista-mili'}
+function misDoc(){const id=misId(),d=chkDoc(id);return d||{id,tipo:'lista',duenio:id==='lista-'+slug(USER?.nombre)?USER?.nombre:id.replace(/^lista-/,'').replace(/^./,x=>x.toUpperCase()),items:MIS0.map((t,i)=>({id:'d'+i,t})),hechos:{}}}
+async function misSave(ch){const d=misDoc(),{id,...rest}=d;try{await db.doc('checklist/'+id).set({...rest,...ch,tipo:'lista'})}catch(err){note(errTxt(err))}}
+function renderMis(f){const el=$('#fxMis');if(!el||!MIS0)return;if(USER&&!tiene('ventas')&&!tiene('direccion')){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+ const d=misDoc(),it=d.items||[],hd=(d.hechos||{})[f]||{},pend=it.filter(x=>!hd[x.id]),ok=it.filter(x=>hd[x.id]);
+ const hist=[];for(let i=6;i>=0;i--){const dd=addDays(f,-i),n=it.filter(x=>(d.hechos||{})[dd]?.[x.id]).length;hist.push([fmtD(dd),n,it.length?Math.round(n/it.length*100)+'%':'—'])}
+ const li=x=>{const i=it.indexOf(x);return `<li class="${hd[x.id]?'ok':''}"><input type="checkbox" data-mt="${esc(x.id)}" ${hd[x.id]?'checked':''} aria-label="Hecho">${misEdit===x.id?`<input data-keep="me-${esc(x.id)}" id="misEd" value="${esc(x.t)}" style="flex:1 1 200px"><button type="button" class="pri" data-ms="${esc(x.id)}">Guardar</button>`:`<span class="tt">${esc(x.t)}</span>`}
+  <button type="button" data-mu="${esc(x.id)}" ${i===0?'disabled':''} aria-label="Subir">↑</button><button type="button" data-md="${esc(x.id)}" ${i===it.length-1?'disabled':''} aria-label="Bajar">↓</button><button type="button" data-me="${esc(x.id)}" aria-label="Editar">✎</button><button type="button" class="danger" data-mx="${esc(x.id)}" aria-label="Borrar">✕</button></li>`};
+ const restore=keepInputs(el);
+ el.innerHTML=`<div class="dh" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Tareas de ${esc(d.duenio||'')} · ${esc(fmtD(f))}</h3>${tiene('direccion')&&misListas().length>1?`<select id="misSel">${misListas().map(l=>`<option value="${esc(l.id)}"${l.id===d.id?' selected':''}>${esc(l.duenio||l.id)}</option>`).join('')}</select>`:''}</div>
+ <p class="mut">Tildá lo que vas haciendo. Lo hecho baja al final; con ↑ ↓ cambiás el orden, ✎ edita y ✕ borra. Se guarda por día.</p>
+ <div class="kpis" style="margin:8px 0"><div class="kpi hl"><b>${ok.length} de ${it.length}</b><span>Hechas hoy</span></div></div>
+ <ul class="misL">${pend.map(li).join('')}${ok.map(li).join('')}</ul>
+ <div style="display:flex;gap:8px;margin-top:10px"><input id="misNew" data-keep="misNew" placeholder="Nueva tarea" style="flex:1"><button type="button" class="pri" id="misAdd">Agregar</button></div>
+ <h3 style="margin-top:18px">Mi cumplimiento, últimos 7 días</h3>${bars(hist,'g')}`;
+ restore()}
+document.addEventListener('click',e=>{const t=e.target,f=$('#fxFecha')?.value||hoy();if(!t.closest?.('#fxMis'))return;const d=misDoc(),it=[...(d.items||[])];
+ const mv=(id,k)=>{const i=it.findIndex(x=>x.id===id),j=i+k;if(i<0||j<0||j>=it.length)return;[it[i],it[j]]=[it[j],it[i]];misSave({items:it})};
+ if(t.dataset.mu)mv(t.dataset.mu,-1);else if(t.dataset.md)mv(t.dataset.md,1);
+ else if(t.dataset.me){misEdit=t.dataset.me;renderMis(f);$('#misEd')?.focus()}
+ else if(t.dataset.ms){const v=$('#misEd').value.trim();misEdit=null;if(v)misSave({items:it.map(x=>x.id===t.dataset.ms?{...x,t:v}:x)});else renderMis(f)}
+ else if(t.dataset.mx){if(t.textContent!=='¿Seguro?'){t.textContent='¿Seguro?';return}misSave({items:it.filter(x=>x.id!==t.dataset.mx)})}
+ else if(t.id==='misAdd'){const v=$('#misNew').value.trim();if(!v)return;$('#misNew').value='';misSave({items:[...it,{id:'t'+Date.now().toString(36),t:v}]})}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='misNew'){e.preventDefault();$('#misAdd').click()}else if(e.target.id==='misEd'){e.preventDefault();document.querySelector('[data-ms]')?.click()}});
+document.addEventListener('change',e=>{const t=e.target,f=$('#fxFecha')?.value||hoy();
+ if(t.id==='misSel'){misSel=t.value;misEdit=null;renderMis(f)}
+ else if(t.dataset?.mt){const d=misDoc(),h={...(d.hechos||{})},dia={...(h[f]||{})};if(t.checked)dia[t.dataset.mt]=Date.now();else delete dia[t.dataset.mt];h[f]=dia;
+  const lim=addDays(f,-60);for(const k of Object.keys(h))if(k<lim)delete h[k];misSave({hechos:h})}});
 
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
