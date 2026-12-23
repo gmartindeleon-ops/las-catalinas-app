@@ -187,6 +187,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 .gBar{position:relative;height:18px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/30 - 1px),var(--line) calc(100%/30 - 1px) calc(100%/30))}.gBar i{position:absolute;top:3px;height:12px;border-radius:3px}
 .gHead .gBar{height:22px;background:none}.gHead .gBar span{position:absolute;top:2px;font-size:12px;color:var(--mut)}.gBar b{position:absolute;top:0;bottom:-2000px;width:2px;background:var(--red);z-index:1;pointer-events:none}
 .gantt{position:relative;overflow:hidden}.gFase{font-weight:700;margin:12px 0 2px;font-size:14px}
+.thl{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.thi{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px 3px 3px;font-size:14px}.thi img{width:34px;height:34px;object-fit:cover;border-radius:6px}.thi i{font-style:normal;width:34px;text-align:center}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header><div class="wrap">
@@ -348,7 +349,8 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <form class="box" id="fDest" style="margin-bottom:24px;display:grid;gap:10px"><h3>Productos clave de la semana</h3><p class="mut" style="margin:-6px 0 0">Los 3 que el repartidor le muestra primero a cada cliente en el catálogo.</p>
   <div class="three"><label>Producto 1<select id="dst1"></select></label><label>Producto 2<select id="dst2"></select></label><label>Producto 3<select id="dst3"></select></label></div>
   <div class="acts"><button type="submit" class="pri">Guardar productos clave</button><span id="dstMsg" class="mut" style="align-self:center"></span></div></form>
- <div class="scroll"><table class="stack" id="pTabla"><thead><tr><th>Producto</th><th>Stock</th><th>Comprometido</th><th>Lista 1 / 2 / 3</th><th>Depósito</th><th>Margen</th><th>Vendido 30 días</th><th></th></tr></thead><tbody></tbody></table></div>
+ <div class="bar" style="gap:8px;margin:8px 0"><label>Mostrar<select id="pFil"><option value="">Todos</option><option value="con">Con stock</option><option value="sin">Sin stock</option><option value="bajo">Bajo el mínimo</option></select></label><label style="flex:1 1 200px">Buscar<input id="pBus" placeholder="Nombre del producto"></label></div>
+ <div class="scroll"><table class="stack" id="pTabla"><thead><tr><th>Producto</th><th>Stock</th><th>Alcanza</th><th>Comprometido</th><th>Lista 1 / 2 / 3</th><th>Depósito</th><th>Margen</th><th>Vendido 30 días</th><th></th></tr></thead><tbody></tbody></table></div>
  <p class="mut">Huevos: precios por cajón; el stock se cuenta en maples (1 cajón = 12 maples) y se muestra en cajones. Extras: precios y stock por unidad.</p>
  <div class="grid2" style="margin-top:26px">
   <div class="box"><h3>Últimos movimientos de stock</h3><ul class="list" id="sHist"></ul></div>
@@ -869,7 +871,7 @@ $('#rList').addEventListener('click',e=>{const t=e.target.closest('[data-mv]');i
 function renderReparto(){
  if(REP){$('#rCam').value=REP.camioneta||'';$('#rRep').value=REP.nombre}
  renderRepCarga();
- const kd=destacados();$('#repKeys').innerHTML=REP&&kd.length?`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="/_blob/${encodeURIComponent(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`:'';
+ const kd=destacados();$('#repKeys').innerHTML=kd.length?`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="/_blob/${encodeURIComponent(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`:'';
  const f=$('#rFecha').value||hoy(),cam=$('#rCam').value,sal=saldos(),rep=$('#rRep').value.trim();
  const peds=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'&&(!cam||p.camioneta===cam));
  const pedCli=new Set(peds.map(p=>p.clienteId));
@@ -895,7 +897,7 @@ function renderReparto(){
   const tel=(c.telefono||'').replace(/\D/g,'');
   return `<div class="cc ${ent?'done':vis?'miss':pd?'ped':''}"><div class="dh"><h3>${esc(c.nombre)}</h3>${s>0?`<span class="red">Debe ${money(s)}</span>`:'<span class="okc">Al día</span>'}</div>
   <div class="mut">${esc(c.direccion||'Sin dirección')}${c.zona?' · '+esc(c.zona):''} · paga ${esc((MED[c.pagoHabitual||'efectivo']||'').toLowerCase())}</div>
-  ${pd?`<div><b>Pedido:</b> ${(pd.items||[]).map(i=>esc(itemTxt(i))).join(', ')}${pd.nota?`<div class="mut">📝 ${esc(pd.nota)}</div>`:''}</div>`:`<div><span class="chip warn">Sin pedido</span> <span class="mut">preguntale si necesita</span></div>`}
+  ${pd?`<div><b>Pedido:</b><div class="thl">${(pd.items||[]).map(i=>{const p=proById(i.productoId);return `<span class="thi">${p&&p.foto?`<img src="/_blob/${encodeURIComponent(p.foto)}" alt="">`:`<i aria-hidden="true">${icono(p)}</i>`}${esc(itemTxt(i))}</span>`}).join('')}</div>${pd.nota?`<div class="mut">📝 ${esc(pd.nota)}</div>`:''}</div>`:`<div><span class="chip warn">Sin pedido</span> <span class="mut">preguntale si necesita</span></div>`}
   ${c.notas?`<div class="mut">${esc(c.notas)}</div>`:''}
   ${m.map(x=>`<div>${x.tipo==='entrega'?'✅ Entregado '+money(x.total)+(x.remito?' · remito '+esc(x.remito):''):x.tipo==='cobro'?'💵 Cobró':'❌ No recibió: '+esc(x.motivo)}${x.cobrado?' · '+esc(MED[x.medio]||'')+' '+money(x.cobrado):x.tipo==='entrega'?' · a cuenta':''}${x.consulta?`<div class="mut">💬 ${esc(x.consulta)}</div>`:''}</div>`).join('')}
   <div class="acts"><button type="button" data-mv="-1" data-cid="${esc(c.id)}" aria-label="Subir en el recorrido">↑</button><button type="button" data-mv="1" data-cid="${esc(c.id)}" aria-label="Bajar en el recorrido">↓</button><button type="button" class="pri" data-ent="${esc(c.id)}" data-pd="${esc(pd?.id||'')}">${m.length?'Otra visita':'Registrar visita'}</button>
@@ -1049,9 +1051,15 @@ function renderProductos(){renderDest();
  const l=[...S.pro].sort((a,b)=>(a.cat||'huevo').localeCompare(b.cat||'huevo')||(a.nombre||'').localeCompare(b.nombre||''));
  const bajo=l.filter(p=>p.estado!=='inactivo'&&+p.minimo&&st[p.id]<(+p.minimo)*(esHuevo(p)?12:1)).length;
  const cajTot=l.filter(esHuevo).reduce((s,p)=>s+st[p.id],0)/12;
- $('#sRes').innerHTML=`<div class="kpi hl"><b>${num(cajTot,1)}</b><span>Cajones de huevo en stock</span></div><div class="kpi ${bajo?'bad':''}"><b>${bajo}</b><span>Productos bajo el mínimo</span></div><div class="kpi"><b>${l.filter(p=>!esHuevo(p)&&p.estado!=='inactivo').length}</b><span>Extras a la venta</span></div>`;
- $('#pTabla tbody').innerHTML=l.length?l.map(p=>{const lo=+p.minimo&&st[p.id]<(+p.minimo)*(esHuevo(p)?12:1),mg=vt[p.id]&&cs[p.id]!=null?Math.round((vt[p.id]-cs[p.id])/vt[p.id]*100)+'%':(+p.costo&&+p.p1?Math.round((lista(p,1)-+p.costo)/lista(p,1)*100)+'%':'—');
-  return `<tr><td><b>${esc(p.nombre)}</b><div class="mut">${esHuevo(p)?'Huevo':'Extra'}${p.estado==='nuevo'?' · lanzamiento':p.estado==='inactivo'?' · no se vende':''}${p.proveedor?' · '+esc(p.proveedor):''}</div></td><td class="${lo?'red':''}">${esc(stockTxt(p,st[p.id]))}${(()=>{const c=ultConteo()[p.id];return c?`<div class="mut">${c.estimado?'<span class="chip warn">estimado</span> ':''}conteo ${fmtD(c.fecha)}</div>`:''})()}${esHuevo(p)&&st[p.id]>0?`<div class="mut">${num(st[p.id]/12/(+p.cajPallet||25),2)} pallets</div>`:''}</td><td>${comp[p.id]?esc(stockTxt(p,comp[p.id])):'—'}</td><td>${[1,2,3].map(n=>money(lista(p,n))).join(' / ')}</td><td>${+p.pDep?money(p.pDep):'—'}</td><td>${mg}</td><td>${v[p.id]?esc(stockTxt(p,v[p.id])):'—'}</td><td><button type="button" data-edp="${esc(p.id)}">Editar</button></td></tr>`}).join(''):'<tr><td colspan="8" class="mut">Todavía no hay productos. Cargá el primero.</td></tr>';
+ const sinSt=l.filter(p=>p.estado!=='inactivo'&&!(st[p.id]>0)).length,conMin=l.filter(p=>+p.minimo).length;
+ $('#sRes').innerHTML=`<div class="kpi hl"><b>${num(cajTot,1)}</b><span>Cajones de huevo en stock</span></div><div class="kpi ${bajo?'bad':''}"><b>${bajo}</b><span>Productos bajo el mínimo${conMin?'':' (no hay mínimos cargados)'}</span></div><div class="kpi ${sinSt?'bad':''}"><b>${sinSt}</b><span>Productos sin stock</span></div><div class="kpi"><b>${l.filter(p=>!esHuevo(p)&&p.estado!=='inactivo').length}</b><span>Extras a la venta</span></div>`;
+ const fil=$('#pFil')?.value||'',bus=($('#pBus')?.value||'').toLowerCase(),uc=ultConteo();
+ const lv=l.filter(p=>(!bus||(p.nombre||'').toLowerCase().includes(bus))&&(!fil||(fil==='con'?st[p.id]>0:fil==='sin'?!(st[p.id]>0):+p.minimo&&st[p.id]<(+p.minimo)*(esHuevo(p)?12:1))));
+ $('#pTabla tbody').innerHTML=lv.length?lv.map(p=>{const dia=(v[p.id]||0)/30,alc=st[p.id]>0&&dia>0?Math.floor(st[p.id]/dia):null,c=uc[p.id];
+  const det=c?(()=>{const ent=S.stk.filter(x=>x.productoId===p.id&&x.tipo!=='conteo'&&(+x.ts||0)>(+c.ts||0)).reduce((a,x)=>a+(+x.base||0),0),sal=S.mov.filter(x=>x.tipo==='entrega'&&(+x.ts||0)>(+c.ts||0)).reduce((a,x)=>a+(x.items||[]).filter(i=>i.productoId===p.id).reduce((b,i)=>b+baseOf(i),0),0);
+   return `<div class="mut">Conteo ${fmtD(c.fecha)}: ${esc(stockTxt(p,+c.base||0))}${ent?` · entró ${esc(stockTxt(p,ent))}`:''}${sal?` · salió ${esc(stockTxt(p,sal))}`:''}${c.estimado?' <span class="chip warn">estimado</span>':''}</div>`})():'<div class="mut">Sin conteo</div>';
+  const lo=+p.minimo&&st[p.id]<(+p.minimo)*(esHuevo(p)?12:1),mg=vt[p.id]&&cs[p.id]!=null?Math.round((vt[p.id]-cs[p.id])/vt[p.id]*100)+'%':(+p.costo&&+p.p1?Math.round((lista(p,1)-+p.costo)/lista(p,1)*100)+'%':'—');
+  return `<tr><td><b>${esc(p.nombre)}</b><div class="mut">${esHuevo(p)?'Huevo':'Extra'}${p.estado==='nuevo'?' · lanzamiento':p.estado==='inactivo'?' · no se vende':''}${p.proveedor?' · '+esc(p.proveedor):''}</div></td><td class="${lo?'red':''}">${esc(stockTxt(p,st[p.id]))}${det}${+p.minimo?`<div class="mut">Mínimo ${esc(stockTxt(p,(+p.minimo)*(esHuevo(p)?12:1)))}</div>`:''}${esHuevo(p)&&st[p.id]>0?`<div class="mut">${num(st[p.id]/12/(+p.cajPallet||25),2)} pallets</div>`:''}</td><td>${alc!=null?`${alc} días`:st[p.id]>0?'<span class="mut">sin ventas</span>':'—'}</td><td>${comp[p.id]?esc(stockTxt(p,comp[p.id])):'—'}</td><td>${[1,2,3].map(n=>money(lista(p,n))).join(' / ')}</td><td>${+p.pDep?money(p.pDep):'—'}</td><td>${mg}</td><td>${v[p.id]?esc(stockTxt(p,v[p.id])):'—'}</td><td><button type="button" data-edp="${esc(p.id)}">Editar</button></td></tr>`}).join(''):'<tr><td colspan="8" class="mut">Todavía no hay productos. Cargá el primero.</td></tr>';
  const h=[...S.stk].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,12);
  $('#sHist').innerHTML=h.length?h.map(s=>{const p=proById(s.productoId);return `<li><span><b>${esc({ingreso:'Ingreso',merma:'Merma',ajuste:'Ajuste'}[s.tipo]||s.tipo)}</b> ${esc(p?stockTxt(p,s.base):'')} ${esc(p?.nombre||'')}${s.proveedor?' · '+esc(s.proveedor):''}${s.nota?`<div class="mut">${esc(s.nota)}</div>`:''}</span><span class="mut">${esc(fmtD(s.fecha))}</span></li>`}).join(''):'<li class="mut">Sin movimientos. Cargá el stock inicial con “Ajuste por conteo”.</li>';
  const mer={},ing={};for(const s of S.stk)if(s.fecha>=desde&&s.proveedor){if(s.tipo==='merma')mer[s.proveedor]=(mer[s.proveedor]||0)-(+s.base||0);if(s.tipo==='ingreso')ing[s.proveedor]=(ing[s.proveedor]||0)+(+s.base||0)}
@@ -1251,6 +1259,7 @@ document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-p
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pf]');if(!b)return;planFiltro=b.dataset.pf;renderDir()});
 function subPlan(){db.doc('config/plan').onSnapshot(s=>{PLAN=s.exists?s.data():null;renderDir()},()=>{})}
 
+document.addEventListener('input',e=>{if(e.target.id==='pFil'||e.target.id==='pBus')renderProductos()});
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
 const SOLO_REP=()=>!!USER&&PFS(USER).length>0&&PFS(USER).every(p=>p==='reparto');
