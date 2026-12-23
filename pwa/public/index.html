@@ -159,6 +159,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .sem.rojo{background:#e5484d}.sem.amarillo{background:#f5c400}.sem.verde{background:#30a46c}
 .misL{list-style:none;padding:0;margin:0;display:grid;gap:6px}.misL li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .misL li.ok{opacity:.6}.misL li.ok span.tt{text-decoration:line-through}.misL .tt{flex:1 1 200px;font-weight:600}.misL button{padding:4px 10px;min-height:0}
+.inSem{display:grid;gap:22px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}@media(max-width:900px){.inSem{grid-template-columns:1fr}}
 .r-mili{background:#ffd56b}.r-dep{background:#9ec5ff}.r-cho{background:#9fe3bf}.r-adm{background:#e5c1ff}
 .rc{font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;width:max-content}
 @media(max-width:820px){.lanes{grid-template-columns:1fr}.lh,.lane-h{display:none}.lt{padding-top:16px;border-top:1px solid var(--line)}.flow{grid-template-columns:1fr 1fr}.flow a::after{display:none}}
@@ -898,7 +899,7 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
   k=K(ph.length,'Pedidos para hoy · '+cn(caj(ph))+' cajones','hl')+K(pm.length,'Pedidos para mañana · '+cn(caj(pm))+' cajones')+K(money(v7),'Vendido últimos 7 días')+K(activos().length,'Clientes activos')+K(sp,'Sin pedir hace más de '+lim+' días',sp?'bad':'')+K(pros,'Prospectos');
   g=B('+ Cargar pedido','data-act="pd"','pri')+B('Venta en el local','data-go="#local"','pri')+B('Ver pedidos','data-go="#pedidos"')+B('+ Cliente nuevo','data-act="cli"')+B('Clientes','data-go="#clientes"');
   const dd=typeof deudores==='function'?deudores():[],tot=dd.reduce((s,r)=>s+r.s,0);
-  x=(typeof renderMis==='function'?`<div class="grid2" style="margin:22px 0"><div class="box" id="inMis"></div><div class="box">${semanaHTML(h)}</div></div>`:'')+`<div class="box" style="margin-bottom:22px">${alertaHTML()}</div>`
+  x=(typeof renderMis==='function'?`<div class="inSem" style="margin:22px 0"><div class="box">${semanaHTML(h)}</div><div class="box" id="inMis"></div></div>`:'')+`<div class="box" style="margin-bottom:22px">${alertaHTML()}</div>`
    +`<div class="box"><h3>Deuda a cobrar · ${money(tot)} <span class="mut" style="font-size:14px;font-weight:400">(${dd.length} clientes)</span></h3>${dd.length?`<ul class="list">${dd.slice(0,12).map(r=>{const tel=(r.c.telefono||'').replace(/\D/g,'');return `<li><span><i class="sem ${r.sem}"></i><b>${esc(r.c.nombre)}</b> <span class="mut">${tel?`<a href="https://wa.me/${tel.length===10?'549'+tel:tel}" target="_blank" rel="noopener">${esc(r.c.telefono)}</a>`:'sin teléfono'}</span>${r.c.deudaNota?`<div class="mut">💬 ${esc(r.c.deudaNota)}</div>`:''}</span><span class="red">${money(r.s)}</span></li>`}).join('')}</ul>`:'<p class="mut">Nadie debe.</p>'}<p><a href="#finanzas">Ver todas y anotar comentarios en Finanzas</a></p></div>`}
  else if(pf==='carga'){const cams=camsDe(h),ph=ped(h),arm=cams.filter(c=>['armada','despachada','recibida'].includes(desOf(h,c)?.estado)).length;
   k=K(cn(caj(ph)),'Cajones a armar hoy','hl')+K(arm+' de '+cams.length,'Camionetas armadas')+K(ph.length,'Pedidos de hoy');g=B('Armar la carga','data-go="#carga"','pri')+B('Ver pedidos','data-go="#pedidos"')}
@@ -1437,15 +1438,19 @@ function renderMis(f,el){el=el||$('#fxMis');if(!el||!MIS0)return;if(USER&&!tiene
  <div style="display:flex;gap:8px;margin-top:10px"><input class="misNew" data-keep="misNew" placeholder="Nueva tarea" style="flex:1"><button type="button" class="pri misAdd">Agregar</button></div>
  ${ini?'':`<h3 style="margin-top:18px">Cumplimiento, últimos 7 días</h3>${bars(hist,'g')}`}`;
  restore()}
-// Calendario de la semana para la pantalla de inicio de ventas.
-function semanaHTML(h){const w=lunes(h),d=misDoc(),it=d.items||[],wd=chkDoc('sem-'+w)?.done||{},meta=CFG().meta;
- const cel=i=>{const f=addDays(w,i),hd=(d.hechos||{})[f]||{},n=it.filter(x=>hd[x.id]).length,pe=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'),con=new Set(pe.map(p=>p.clienteId)),prog=delDia(f,''),falt=prog.filter(c=>!con.has(c.id)).length,pas=f<h,hoyC=f===h;
-  return `<div style="border:${hoyC?'2px solid var(--acc,#f5b400)':'1px solid var(--line)'};border-radius:12px;padding:10px;display:grid;gap:4px;align-content:start;${pas?'opacity:.75':''}"><b>${esc(fmtD(f))}${hoyC?' · hoy':''}</b>
-   <span class="${f>h?'mut':n===it.length&&it.length?'okc':pas?'red':''}">${f>h?'Tareas: '+it.length:'Tareas: '+n+' de '+it.length}</span>
-   <span>Pedidos: <b>${pe.length}</b> <span class="mut">(meta ${meta})</span></span>
-   ${f>=h&&falt?`<span class="red">${falt} clientes del día sin pedido</span>`:''}</div>`};
- return `<h3 style="margin:0 0 8px">Mi semana</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${[0,1,2,3,4,5].map(cel).join('')}</div>
- <h3 style="margin:16px 0 6px">Tareas de la semana</h3><ul class="misL">${SEMANA.map(x=>`<li class="${wd[x.id]?'ok':''}"><span class="tt">${wd[x.id]?'✔ ':''}${esc(x.t)}</span>${x.auto?`<span class="mut" style="font-size:13px">${esc(x.auto(w))}</span>`:''}</li>`).join('')}</ul><p class="mut" style="font-size:13px">Se tildan en <a href="#procesos">Procesos del día</a>.</p>`}
+// Calendario de la semana para la pantalla de inicio de ventas (columnas por día, filas por horario).
+function semanaHTML(h){const w=lunes(h),d=misDoc(),it=d.items||[],wd=chkDoc('sem-'+w)?.done||{},meta=CFG().meta,dias=[0,1,2,3,4,5].map(i=>addDays(w,i));
+ const hora=x=>{const m=/(\d{1,2}:\d{2})/.exec(x.t);return m?m[1].padStart(5,'0'):'zz'};
+ const filas=[...new Set(it.map(hora))].sort();
+ const nom=['Lun','Mar','Mié','Jue','Vie','Sáb'];
+ const chip=(x,f)=>{const ok=(d.hechos||{})[f]?.[x.id],pas=f<h;const c=ok?'#e3f6ea;color:#1d6b3f;border-color:#bfe6cd':pas?'#f3f4f6;color:#9aa0a6;border-color:#e5e7eb':f===h?'#fff6d6;color:#6b5200;border-color:#f3dc8a':'transparent;color:var(--mut);border-color:var(--line)';
+  return `<div title="${esc(x.t)}" style="font-size:12px;line-height:1.25;padding:4px 6px;border-radius:8px;border:1px solid;background:${c};margin-bottom:4px">${ok?'✔ ':''}${esc(x.t.replace(/\s*\(?\d{1,2}:\d{2}\)?/,''))}</div>`};
+ const cab=dias.map((f,i)=>{const pe=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado').length,hd=(d.hechos||{})[f]||{},n=it.filter(x=>hd[x.id]).length;
+  return `<div style="text-align:center;padding:6px 2px;border-radius:10px;${f===h?'background:var(--acc,#f5b400);color:#14171c':''}"><b>${nom[i]} ${dOf(f).getDate()}</b><div style="font-size:11px;${f===h?'':'color:var(--mut)'}">${f<=h?n+'/'+it.length+' tareas':it.length+' tareas'} · ${pe} ped.</div></div>`}).join('');
+ const grid=filas.map(r=>`<div style="font-size:12px;color:var(--mut);padding-top:5px">${r==='zz'?'En el día':r.replace(/^0/,'')}</div>${dias.map(f=>`<div style="${f===h?'background:#fffbea;':''}border-left:1px solid var(--line);padding:3px">${it.filter(x=>hora(x)===r).map(x=>chip(x,f)).join('')}</div>`).join('')}`).join('');
+ return `<h3 style="margin:0 0 8px">Mi semana</h3><div style="overflow-x:auto"><div style="display:grid;grid-template-columns:54px repeat(6,minmax(92px,1fr));gap:2px 0;min-width:620px"><div></div>${cab}${grid}</div></div>
+ <p class="mut" style="font-size:12px;margin:6px 0 0">Verde: hecho · Amarillo: hoy · Gris: no se tildó. Meta de ${meta} pedidos por día.</p>
+ <details style="margin-top:12px"><summary><b>Tareas de la semana</b>&nbsp;<span class="mut">(${SEMANA.filter(x=>wd[x.id]).length} de ${SEMANA.length})</span></summary><ul class="misL" style="margin-top:8px">${SEMANA.map(x=>`<li class="${wd[x.id]?'ok':''}"><span class="tt">${wd[x.id]?'✔ ':''}${esc(x.t)}</span></li>`).join('')}</ul><p class="mut" style="font-size:13px">Se tildan en <a href="#procesos">Procesos del día</a>.</p></details>`}
 document.addEventListener('click',e=>{const t=e.target,box=t.closest?.('.misBox');if(!box)return;const f=box.dataset.f||hoy(),d=misDoc(),it=[...(d.items||[])];
  const mv=(id,k)=>{const i=it.findIndex(x=>x.id===id),j=i+k;if(i<0||j<0||j>=it.length)return;[it[i],it[j]]=[it[j],it[i]];misSave({items:it})};
  if(t.dataset.mu)mv(t.dataset.mu,-1);else if(t.dataset.md)mv(t.dataset.md,1);
