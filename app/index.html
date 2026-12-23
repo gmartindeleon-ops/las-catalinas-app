@@ -182,6 +182,11 @@ body.logged .brand small,body.rep .rOfi,body.logged .repBtn{display:none}
 footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid var(--line)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.three{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:no-preference){.fill,.cols div{transition:height .3s,width .3s}}
+.gantt{min-width:760px}.gRow{display:grid;grid-template-columns:300px 1fr;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.gTit{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px}.gTit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gTit small{grid-column:1}.gTit select{grid-column:2;grid-row:1/3;font-size:12px;padding:2px 4px;min-height:0}
+.gBar{position:relative;height:18px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/30 - 1px),var(--line) calc(100%/30 - 1px) calc(100%/30))}.gBar i{position:absolute;top:3px;height:12px;border-radius:3px}
+.gHead .gBar{height:22px;background:none}.gHead .gBar span{position:absolute;top:2px;font-size:12px;color:var(--mut)}.gBar b{position:absolute;top:0;bottom:-2000px;width:2px;background:var(--red);z-index:1;pointer-events:none}
+.gantt{position:relative;overflow:hidden}.gFase{font-weight:700;margin:12px 0 2px;font-size:14px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header><div class="wrap">
@@ -217,6 +222,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  </div>
  <div class="kpis" id="kpis"></div>
  <div class="grid2" id="panelBody"></div>
+ <div class="grid2" id="dirExtra" style="margin-top:28px"></div>
  <div id="demo" style="margin-top:28px"></div>
  <details style="margin-top:28px" id="ajustes"><summary>Ajustes de la distribuidora</summary>
   <form id="fCfg" style="display:grid;gap:12px;max-width:640px;margin-top:10px">
@@ -627,6 +633,7 @@ function renderPanel(){
  const hasEj=S.cli.some(c=>c.ejemplo)||S.pro.some(p=>p.ejemplo);
  $('#demo').innerHTML=!S.ok.cli||!S.ok.pro?'':(!S.cli.length&&!S.pro.length?`<div class="empty"><h3>Todavía no hay datos</h3><p>Empezá cargando tus productos y clientes, o probá la app con datos de ejemplo.</p><div class="acts" style="justify-content:center"><a class="btn pri" href="#productos">Cargar productos</a><button type="button" id="ejCargar">Probar con datos de ejemplo</button></div></div>`:
   hasEj?`<div class="note">Estás viendo datos de ejemplo (inventados). <button type="button" id="ejBorrar">Borrar los datos de ejemplo</button></div>`:'');
+ renderDir();
 }
 
 /* ---------- ajustes ---------- */
@@ -1137,6 +1144,97 @@ $('#cBuscar').addEventListener('input',renderClientes);
 cargarCfg();render();$('#rCam').value=ls.get('lc_cam')||'';
 
 /* ---------- base de datos ---------- */
+/* ---------- Dirección: mercado del huevo, plan de trabajo (Gantt) y redes ---------- */
+var PLAN0=[{"id":"t01","t":"Resumen de las 9 reuniones de diciembre","est":"Hecho","resp":"GDL","fase":"1. Diagnóstico","frente":"Gestión","ini":"2026-12-03","fin":"2026-12-19","pri":"Alta"},{"id":"t02","t":"App versión 1: clientes, deuda, visita y panel","est":"Hecho","resp":"GDL","fase":"1. Diagnóstico","frente":"Cobranza","ini":"2026-12-08","fin":"2026-12-12","pri":"Alta"},{"id":"t03","t":"Plan de mejora escrito","est":"Hecho","resp":"GDL","fase":"1. Diagnóstico","frente":"Gestión","ini":"2026-12-15","fin":"2026-12-19","pri":"Alta"},{"id":"t04","t":"App versión 2: precio por cliente, pedidos, hoja de ruta, cierre de caja, stock","est":"Hecho","resp":"GDL","fase":"2. Construcción","frente":"Pedidos y stock","ini":"2026-12-15","fin":"2026-12-19","pri":"Alta"},{"id":"t05","t":"Corregir el Excel de gastos y préstamos (falta crédito MP, Cuenta DNI, Marce)","est":"En curso","resp":"Nico","fase":"1. Diagnóstico","frente":"Costos","ini":"2026-12-17","fin":"2026-12-23","pri":"Alta"},{"id":"t06","t":"Probar turno de retiro por la tarde (15 a 19 h) 2-3 semanas","est":"En curso","resp":"Matías","fase":"2. Construcción","frente":"Clientes","ini":"2026-12-17","fin":"2027-01-09","pri":"Media"},{"id":"t07","t":"Probar detergente y bolsas en el reparto y medir rotación","est":"En curso","resp":"Repartidores","fase":"2. Construcción","frente":"Productos","ini":"2026-12-18","fin":"2027-01-09","pri":"Media"},{"id":"t08","t":"Conseguir 4 proveedores nuevos de huevo y una granja grande","est":"En curso","resp":"Nico","fase":"2. Construcción","frente":"Productos","ini":"2026-12-18","fin":"2027-01-16","pri":"Alta"},{"id":"t09","t":"Pedir 2 precios de referencia de muzzarella","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Productos","ini":"2026-12-21","fin":"2026-12-23","pri":"Media"},{"id":"t10","t":"Borrar contraseñas de las planillas, cambiarlas y usar gestor","est":"Por hacer","resp":"Matías","fase":"1. Diagnóstico","frente":"Gestión","ini":"2026-12-21","fin":"2026-12-23","pri":"Alta"},{"id":"t11","t":"Análisis de costo por huevo y por línea de producto","est":"Bloqueado","resp":"GDL","fase":"1. Diagnóstico","frente":"Costos","ini":"2026-12-21","fin":"2026-12-26","pri":"Alta"},{"id":"t12","t":"Plan de acción diario para el equipo","est":"Por hacer","resp":"GDL","fase":"1. Diagnóstico","frente":"Gestión","ini":"2026-12-21","fin":"2026-12-26","pri":"Alta"},{"id":"t13","t":"Definir costo real por cajón y categoría (precio final + IVA no recuperable + flete + merma)","est":"Por hacer","resp":"Matías","fase":"1. Diagnóstico","frente":"Costos","ini":"2026-12-21","fin":"2026-12-26","pri":"Alta"},{"id":"t14","t":"Mapas de ruta de clientes y mapas de procesos","est":"Por hacer","resp":"GDL","fase":"1. Diagnóstico","frente":"Clientes","ini":"2026-12-21","fin":"2026-12-30","pri":"Media"},{"id":"t15","t":"Un solo archivo de costos fijos sin gastos personales y punto de equilibrio en cajones/día","est":"Por hacer","resp":"Matías","fase":"1. Diagnóstico","frente":"Costos","ini":"2026-12-21","fin":"2026-12-30","pri":"Alta"},{"id":"t16","t":"Flujograma de procesos","est":"Por hacer","resp":"GDL","fase":"1. Diagnóstico","frente":"Gestión","ini":"2026-12-21","fin":"2026-12-30","pri":"Alta"},{"id":"t17","t":"Cargar en la app clientes, productos y precios por cliente","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Pedidos y stock","ini":"2026-12-22","fin":"2027-01-02","pri":"Alta"},{"id":"t18","t":"Cargar en la app la deuda de cada cliente (reemplaza el Excel)","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Cobranza","ini":"2026-12-22","fin":"2027-01-02","pri":"Alta"},{"id":"t19","t":"Una sola lista de deudores con fecha, día de reparto y antigüedad","est":"Por hacer","resp":"Mili","fase":"2. Construcción","frente":"Cobranza","ini":"2026-12-22","fin":"2027-01-02","pri":"Alta"},{"id":"t20","t":"Alerta de clientes que no piden hace 15+ días (escribirles o congelarlos)","est":"Por hacer","resp":"GDL","fase":"2. Construcción","frente":"Clientes","ini":"2026-12-22","fin":"2027-01-02","pri":"Alta"},{"id":"t21","t":"Checklist diario de tareas de Mili y del armado de carga","est":"Por hacer","resp":"GDL","fase":"2. Construcción","frente":"Gente","ini":"2026-12-22","fin":"2027-01-09","pri":"Media"},{"id":"t22","t":"Resumen del negocio en 3 slides","est":"Por hacer","resp":"GDL","fase":"1. Diagnóstico","frente":"Gestión","ini":"2026-12-24","fin":"2026-12-29","pri":"Alta"},{"id":"t23","t":"Subir o eliminar precio por pallet de B1 (2%) y Súper (5%)","est":"Por hacer","resp":"Matías","fase":"1. Diagnóstico","frente":"Costos","ini":"2026-12-26","fin":"2026-12-30","pri":"Alta"},{"id":"t24","t":"Pasar Parque Kirno y Jofré de martes a lunes","est":"Por hacer","resp":"Mili","fase":"2. Construcción","frente":"Clientes","ini":"2026-12-28","fin":"2027-01-04","pri":"Media"},{"id":"t25","t":"Definir pedido mínimo y precio del medio cajón","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Clientes","ini":"2026-12-28","fin":"2027-01-05","pri":"Media"},{"id":"t26","t":"Decidir recargo 5% por transferencia o descuento por efectivo","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Cobranza","ini":"2026-12-28","fin":"2027-01-05","pri":"Media"},{"id":"t27","t":"Decidir local solo efectivo con mínimo de 3 bultos","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Cobranza","ini":"2026-12-28","fin":"2027-01-05","pri":"Media"},{"id":"t28","t":"Recalcular listas de precios y escalonar mejor el reparto (salto 1-4 a 5-9)","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Costos","ini":"2026-12-28","fin":"2027-01-05","pri":"Alta"},{"id":"t29","t":"Compartir la app con repartidores (acceso Colaborador) y capacitar","est":"Por hacer","resp":"GDL","fase":"2. Construcción","frente":"Cobranza","ini":"2026-12-28","fin":"2027-01-09","pri":"Alta"},{"id":"t30","t":"Catálogo físico con fotos y sin precios (4 por hoja, plastificado)","est":"Por hacer","resp":"Mili","fase":"2. Construcción","frente":"Productos","ini":"2026-12-28","fin":"2027-01-09","pri":"Media"},{"id":"t31","t":"Charlas individuales con Mili y Nico","est":"Por hacer","resp":"GDL","fase":"2. Construcción","frente":"Gente","ini":"2026-12-28","fin":"2027-01-09","pri":"Media"},{"id":"t32","t":"Agenda con alarmas para pagos, presupuestos y precios","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Gestión","ini":"2026-12-28","fin":"2027-01-09","pri":"Baja"},{"id":"t33","t":"Flujo de caja semanal: cobros esperados vs pagos a proveedores y cuotas","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Costos","ini":"2026-12-28","fin":"2027-01-09","pri":"Alta"},{"id":"t34","t":"Ordenar OneDrive: carpeta Las Catalinas separada de lo personal","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Gestión","ini":"2026-12-28","fin":"2027-01-09","pri":"Baja"},{"id":"t35","t":"Recuperar a Cavanti","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Clientes","ini":"2026-12-28","fin":"2027-01-16","pri":"Media"},{"id":"t36","t":"Arrancar circuito de efectivo: remito + paquete numerado + conteo al volver","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Cobranza","ini":"2027-01-05","fin":"2027-01-16","pri":"Alta"},{"id":"t37","t":"Pedidos hasta las 17 h del día anterior, cargados en la app","est":"Por hacer","resp":"Mili","fase":"2. Construcción","frente":"Pedidos y stock","ini":"2027-01-05","fin":"2027-01-16","pri":"Alta"},{"id":"t38","t":"Stock unificado depósito + reparto en la app (deja Treinta)","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Pedidos y stock","ini":"2027-01-05","fin":"2027-01-23","pri":"Alta"},{"id":"t39","t":"Salir un día con cada repartidor","est":"Por hacer","resp":"GDL","fase":"2. Construcción","frente":"Gente","ini":"2027-01-05","fin":"2027-01-30","pri":"Media"},{"id":"t40","t":"Prospección lunes y viernes: 5 comercios nuevos por repartidor","est":"Por hacer","resp":"Repartidores","fase":"2. Construcción","frente":"Clientes","ini":"2027-01-05","fin":"2027-02-27","pri":"Media"},{"id":"t41","t":"Definir comisión 3% o 5% por extras y sobre qué productos","est":"Por hacer","resp":"Matías","fase":"2. Construcción","frente":"Gente","ini":"2027-01-12","fin":"2027-01-23","pri":"Media"},{"id":"t42","t":"Automatizar difusión de 9:00 y 11:00 y los dos primeros seguimientos","est":"Por hacer","resp":"GDL","fase":"2. Construcción","frente":"Clientes","ini":"2027-01-12","fin":"2027-01-30","pri":"Media"},{"id":"t43","t":"Backup de Nico: proceso de stock escrito y otra persona capacitada","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Gente","ini":"2027-01-12","fin":"2027-01-30","pri":"Alta"},{"id":"t44","t":"Medir mermas por proveedor (cambios y rotos)","est":"Por hacer","resp":"Nico","fase":"2. Construcción","frente":"Productos","ini":"2027-01-12","fin":"2027-02-27","pri":"Media"},{"id":"t45","t":"Registrar combustible, peajes y km por camioneta","est":"Por hacer","resp":"Repartidores","fase":"3. Piloto","frente":"Pedidos y stock","ini":"2027-02-01","fin":"2027-02-27","pri":"Baja"},{"id":"t46","t":"Piloto completo de la app en una camioneta","est":"Por hacer","resp":"GDL","fase":"3. Piloto","frente":"Gestión","ini":"2027-02-08","fin":"2027-03-06","pri":"Alta"},{"id":"t47","t":"Mejorar logo (sin verde), uniformes y estuches","est":"Por hacer","resp":"Matías","fase":"4. Escala","frente":"Productos","ini":"2027-03-08","fin":"2027-04-30","pri":"Baja"},{"id":"t48","t":"Vendedor dedicado con comisión medida en la app","est":"Por hacer","resp":"Matías","fase":"4. Escala","frente":"Gente","ini":"2027-04-01","fin":"2027-05-31","pri":"Baja"},{"id":"t49","t":"Separar Catitas Fit (minorista online) de Las Catalinas","est":"Por hacer","resp":"Matías","fase":"4. Escala","frente":"Productos","ini":"2027-04-01","fin":"2027-06-30","pri":"Baja"}];
+var PLAN=null,planFiltro='pend';
+var PLAN_T=()=>(PLAN&&Array.isArray(PLAN.tareas)&&PLAN.tareas.length)?PLAN.tareas:PLAN0;
+var MKT={act:'2026-12-23',
+ may26:[1641.2,1690.1,1647.2,1647.2,1647.2,1647.2,1647.2,1647.2,1762.9,2016.7,2016.7,null],
+ may25:[1622.2,1652.8,1854.8,2300.4,2308.3,2308.3,2147.3,2032.2,1972.2,1968.7,1933.3,1824.4],
+ fuentes:[
+  ['SAGyP, precio mayorista del huevo blanco en granja (Pilar, Moreno, Merlo, F. Varela, La Plata), ene a nov 2026','https://www.magyp.gob.ar/sitio/areas/aves/estadistica/huevos/_archivos//260000_2026/000000_Precio%20Huevo%20Mayorista.pdf'],
+  ['CAPIA (J. Prida) en Radio Brisas, 16/12/2026: producción +10%, consumo +5-6%, recambio de lotes dic-feb','https://www.infobrisas.com/noticias/2026/12/16/118411-productores-de-huevos-terminan-un-ano-dificil-y-con-precios-planchados'],
+  ['CAPIA en deCampoNoticias, 5/10/2026: consumo 2026 proyectado 430 huevos por habitante, producción 440','https://www.decamponoticias.com/consumo-de-huevos-per-capita-en-2026/'],
+  ['BAE Negocios, 30/3/2026: precios de un local avícola en Villa Devoto (CABA)','https://www.baenegocios.com/negocios/reventa-de-huevos-la-nueva-salida-laboral-en-el-pais-con-mayor-consumo-del-mundo/']]};
+var RED={act:'2026-12-23',
+ tend:[
+  ['TikTok creció 50% en Argentina en 2026. El 41% de sus usuarios compró alimentos o bebidas después de ver un video, y 9 de cada 10 comprarían en un vivo.','iProfesional, 22/12/2026','https://www.iprofesional.com/tecnologia/472827-tiktok-argentina-crecio-50-en-2026-y-suma-ia-para-2027'],
+  ['La compra se decide cada vez más en redes (se descubre, compara y consulta ahí), pero la relación precio-calidad sigue siendo el primer motivo de compra.','Los Andes, 1/8/2026','https://www.losandes.com.ar/agroindustria/redes-sociales-y-consumo-la-batalla-que-enfrentan-las-marcas-alimentos-n6000697'],
+  ['Crecen las compras grupales de huevo (vecinos, colegio, trabajo) y la reventa como salida laboral. Consumo récord de huevo como proteína barata.','BAE Negocios, 30/3/2026','https://www.baenegocios.com/negocios/reventa-de-huevos-la-nueva-salida-laboral-en-el-pais-con-mayor-consumo-del-mundo/'],
+  ['En nuestras reuniones: TikTok ya trajo compradores desde La Plata, Instagram trae dueños de negocios, y WhatsApp bloquea fotos de cajones de huevo.','Reuniones de diciembre','']],
+ ideas:[
+  ['"El precio del cajón de esta semana"','Video corto todos los lunes en TikTok e Instagram para revendedores y almacenes, con link al WhatsApp de pedidos. Es lo que ya trajo compradores de La Plata.'],
+  ['"De la granja al almacén"','Serie de 30 segundos: carga a la madrugada, ruta y entrega. Muestra frescura y servicio, que es como nos queremos diferenciar (no por precio).'],
+  ['Compra en grupo','Pack de 4 maples o medio cajón para grupos de vecinos o de colegio, con retiro en el depósito de 15 a 19 h. Se difunde en los ~10 grupos de Hurlingham.'],
+  ['Clientes que recomiendan','Testimonios cortos de almacenes y panaderías de la ruta, por qué nos eligen. Se pide permiso y se graba en la entrega.'],
+  ['Estado de WhatsApp de las 9','El producto del día con foto del maple o de una receta, no del cajón (WhatsApp las bloquea). Mili ya lo manda: sumarle el video de la semana.'],
+  ['Recetas con proteína','Recetas de 30 segundos con huevo para gente que entrena. Prepara el terreno para Catitas Fit.'],
+  ['Un vivo al mes','Oferta solo en vivo para revendedores (por ejemplo un extra de regalo con 5 cajones).'],
+  ['Medir de dónde llegan','Preguntarle a cada cliente nuevo cómo nos conoció (TikTok, Instagram, recomendación, recorrida) y anotarlo en sus notas.']]};
+var MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function mercadoHTML(){
+ const a=MKT.may26,b=MKT.may25,mx=Math.max(...a.filter(Boolean),...b);
+ const ult=10,doc=a[ult],caj=doc*30,ago=a[7],v=Math.round((doc/b[ult]-1)*100),vAgo=Math.round((doc/ago-1)*100);
+ const bars=MES.map((m,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="height:90px;width:100%;display:flex;align-items:flex-end;gap:2px">
+  <i title="2025: ${b[i]?money(b[i]):'—'}" style="flex:1;background:var(--line);height:${b[i]?b[i]/mx*100:0}%"></i>
+  <i title="2026: ${a[i]?money(a[i]):'sin dato'}" style="flex:1;background:var(--y);height:${a[i]?a[i]/mx*100:0}%"></i></div><small class="mut" style="font-size:11px">${m}</small></div>`).join('');
+ return `<h3>Mercado del huevo: oferta y demanda</h3>
+ <p class="mut">Actualizado ${fmtD(MKT.act)}. Lo que dice <b>Dato</b> sale de una fuente con fecha; lo que dice <b>Estimación</b> es nuestra lectura.</p>
+ <div class="kpis" style="margin:10px 0">
+  <div class="kpi"><b>${money(doc)}</b><span>Docena en granja, zona oeste, nov 2026 (Dato)</span></div>
+  <div class="kpi"><b>${money(caj)}</b><span>Equivale a un cajón de 30 docenas</span></div>
+  <div class="kpi ${vAgo>0?'bad':''}"><b>${vAgo>0?'+':''}${vAgo}%</b><span>Suba desde agosto · ${v>0?'+':''}${v}% contra nov 2025</span></div>
+ </div>
+ <div style="display:flex;gap:4px;align-items:flex-end">${bars}</div>
+ <p class="mut" style="font-size:12px;margin-top:4px">Precio mayorista por docena en granja. Gris: 2025 · Amarillo: 2026. Diciembre 2026 todavía sin publicar.</p>
+ <table class="stack" style="margin-top:12px"><tr><th>Zona</th><th>Qué se sabe</th><th>Tendencia</th></tr>
+  <tr><td><b>Zona oeste</b> (Pilar, Moreno, Merlo)</td><td>Dato: granja ${money(doc)} la docena en oct y nov 2026, después de 6 meses planchado en ${money(1647.2)}.</td><td>Sube</td></tr>
+  <tr><td><b>Sur</b> (F. Varela, La Plata)</td><td>Dato: entra en la misma serie oficial que zona oeste; no hay número separado.</td><td>Igual que oeste</td></tr>
+  <tr><td><b>CABA</b></td><td>Dato (mar 2026, un local de Villa Devoto): cajón N°1 $57.000, N°2 $51.000 al público. Hay mucha venta informal y reventa.</td><td>Más competencia</td></tr>
+  <tr><td><b>País</b></td><td>Dato (CAPIA, dic 2026): la producción creció ~10% y el consumo 5-6%. Sobra huevo y por eso el precio estuvo planchado todo el año. Consumo récord: 430 huevos por persona.</td><td>Oferta mayor que demanda</td></tr></table>
+ <div class="note" style="margin-top:12px"><b>Estimación para enero a marzo 2027.</b> Entre fines de diciembre y febrero las granjas cambian gallinas viejas y baja la oferta (CAPIA). Con eso, lo más probable es que el costo del cajón siga subiendo en el verano, quizás 10 a 20%. CAPIA espera que el maple llegue a $10.000 al público en febrero o marzo. Qué hacer: cerrar precio con proveedores antes de enero, revisar la lista de precios en la primera semana de enero y no tomar pedidos grandes a precio fijo por más de 15 días.</div>
+ <p class="mut" style="font-size:12px;margin-top:8px">Fuentes: ${MKT.fuentes.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`}
+function redesHTML(){
+ return `<h3>Redes: tendencias e ideas para promocionar</h3>
+ <p class="mut">Actualizado ${fmtD(RED.act)}.</p>
+ <ul style="margin:8px 0 14px;padding-left:18px;display:grid;gap:6px">${RED.tend.map(([t,f,u])=>`<li>${esc(t)} <span class="mut" style="font-size:12px">(${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f)}</a>`:esc(f)})</span></li>`).join('')}</ul>
+ <b>Ideas para probar</b>
+ <ol style="margin:6px 0 0;padding-left:20px;display:grid;gap:6px">${RED.ideas.map(([t,d])=>`<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol>`}
+var ECOL={'Hecho':'var(--ok)','En curso':'var(--blue)','Bloqueado':'var(--red)','Por hacer':'var(--mut)'};
+function planHTML(){
+ const T=PLAN_T(),h=hoy(),ini=T.reduce((m,t)=>t.ini<m?t.ini:m,'9999'),fin=T.reduce((m,t)=>t.fin>m?t.fin:m,'0000');
+ const d0=addDays(ini,-((dOf(ini).getDay()+6)%7)),tot=diff(d0,fin)+1,pc=d=>Math.max(0,Math.min(100,diff(d0,d)/tot*100));
+ const hechas=T.filter(t=>t.est==='Hecho').length,atr=T.filter(t=>t.est!=='Hecho'&&t.fin<h),curso=T.filter(t=>t.est==='En curso').length,blq=T.filter(t=>t.est==='Bloqueado').length;
+ const deb=T.filter(t=>t.ini<=h).length,debH=T.filter(t=>t.ini<=h&&t.est==='Hecho').length;
+ const meses=[];for(let d=d0.slice(0,8)+'01';d<=fin;){const dd=dOf(d);meses.push([d<d0?d0:d,MES[dd.getMonth()]]);if(meses.length>1&&diff(meses[meses.length-2][0],meses[meses.length-1][0])<10)meses.splice(-2,1);dd.setMonth(dd.getMonth()+1);d=ymd(dd).slice(0,8)+'01'}
+ const vis=T.filter(t=>planFiltro==='todas'||(planFiltro==='atr'?t.est!=='Hecho'&&t.fin<h:t.est!=='Hecho'));
+ const fases=[...new Set(vis.map(t=>t.fase))].sort();
+ const row=t=>{const late=t.est!=='Hecho'&&t.fin<h;return `<div class="gRow"><div class="gTit"><span title="${esc(t.t)}">${esc(t.t)}</span><small class="mut">${esc(t.resp)} · ${fmtD(t.ini)} a ${fmtD(t.fin)}</small>
+  <select data-pt="${esc(t.id)}">${Object.keys(ECOL).map(e=>`<option${e===t.est?' selected':''}>${e}</option>`).join('')}</select></div>
+  <div class="gBar"><i style="left:${pc(t.ini)}%;width:${Math.max(1.2,pc(addDays(t.fin,1))-pc(t.ini))}%;background:${ECOL[t.est]||'var(--mut)'};${late?'outline:2px solid var(--red);outline-offset:1px':''}" title="${esc(t.est)}${late?' · atrasada':''}"></i></div></div>`};
+ return `<h3>Seguimiento del plan de trabajo</h3>
+ <p class="mut">Las ${T.length} tareas del Gantt del plan de mejora. Cambiá el estado de cada una acá y queda guardado para Matías y para vos.</p>
+ <div class="kpis" style="margin:10px 0">
+  <div class="kpi hl"><b>${Math.round(hechas/T.length*100)}%</b><span>Hecho del plan (${hechas} de ${T.length})</span></div>
+  <div class="kpi"><b>${debH} / ${deb}</b><span>Hechas de las que ya deberían haber arrancado</span></div>
+  <div class="kpi"><b>${curso}</b><span>En curso</span></div>
+  <div class="kpi ${atr.length?'bad':''}"><b>${atr.length}</b><span>Atrasadas (pasó la fecha de fin)</span></div>
+  <div class="kpi ${blq?'bad':''}"><b>${blq}</b><span>Bloqueadas</span></div></div>
+ <div class="bar" style="gap:8px;margin-bottom:8px">${[['pend','Pendientes'],['atr','Solo atrasadas'],['todas','Todas']].map(([k,t])=>`<button type="button" class="${planFiltro===k?'pri':''}" data-pf="${k}">${t}</button>`).join('')}
+  <span class="mut" style="font-size:12px">${Object.entries(ECOL).map(([e,c])=>`<i style="display:inline-block;width:10px;height:10px;background:${c};margin:0 4px 0 10px"></i>${e}`).join('')}</span></div>
+ <div style="overflow-x:auto"><div class="gantt">
+  <div class="gRow gHead"><div class="gTit"></div><div class="gBar">${meses.map(([d,m])=>`<span style="left:${pc(d)}%">${m}</span>`).join('')}<b style="left:${pc(h)}%" title="Hoy"></b></div></div>
+  ${fases.map(f=>`<div class="gFase">${esc(f)}</div>${vis.filter(t=>t.fase===f).sort((a,b)=>a.ini<b.ini?-1:1).map(row).join('')}`).join('')||'<p class="mut">No hay tareas en este filtro.</p>'}
+ </div></div><p class="mut" id="planMsg" style="font-size:12px"></p>`}
+function renderDir(){const el=$('#dirExtra');if(!el||typeof PLAN0==='undefined')return;
+ if(USER&&!tiene('direccion')){el.innerHTML='';return}
+ el.innerHTML=`<div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
+document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-pt]');if(!s)return;
+ const T=PLAN_T().map(t=>t.id===s.dataset.pt?{...t,est:s.value}:t);PLAN={...(PLAN||{}),tareas:T};renderDir();
+ try{await db.doc('config/plan').set({tareas:T,actualizado:Date.now(),por:USER?.nombre||''});$('#planMsg').textContent='Guardado.'}catch(err){$('#planMsg').textContent=errTxt(err)}});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pf]');if(!b)return;planFiltro=b.dataset.pf;renderDir()});
+function subPlan(){db.doc('config/plan').onSnapshot(s=>{PLAN=s.exists?s.data():null;renderDir()},()=>{})}
+
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
 function sub(col,key){const t=setTimeout(()=>note('Todavía no se pudo conectar con la base de datos. Los datos pueden estar desactualizados; seguimos intentando.'),10000);
@@ -1145,7 +1243,7 @@ function sub(col,key){const t=setTimeout(()=>note('Todavía no se pudo conectar 
   e=>{clearTimeout(t);note('No se pudieron leer los datos ('+e.code+'). Recargá la página más tarde.')})}
 (async()=>{db=await window.claude?.use?.('db');
  if(!db){note('No se pudo abrir la base de datos. Entrá con tu cuenta para ver y cargar datos.');return}
- for(const [c,k] of COLS)sub(c,k);
+ for(const [c,k] of COLS)sub(c,k);subPlan();
  db.doc('config/general').onSnapshot(s=>{S.cfg=s.exists?{...s.data()}:{};if(USER){const f=USERS().find(x=>x.nombre===USER.nombre&&(x.perfil||'reparto')===USER.perfil);if(f&&f.camioneta!==USER.camioneta){USER={...USER,camioneta:f.camioneta||''};ls.set('lc_user',JSON.stringify(USER))}applyUser()}else if(gate())pedirCodigo();if(!cfgCargada||!$('#ajustes').open){cargarCfg();cfgCargada=true}render()},()=>{});
  assets=await window.claude?.use?.('assets')||null;})();
 }
