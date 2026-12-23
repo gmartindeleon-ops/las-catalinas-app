@@ -223,7 +223,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 </div></header>
 
 <main class="wrap">
-<div id="uBar"><b id="uNom"></b><span class="mut" id="uPerf"></span><button type="button" id="repSalir">Salir</button></div>
+<div id="uBar"><b id="uNom"></b><span class="mut" id="uPerf"></span><button type="button" id="xlsBtn" hidden title="Descargar los datos de esta solapa en Excel">⬇ Excel</button><button type="button" id="repSalir">Salir</button></div>
 <div class="note" id="note">Conectando con la base de datos…</div>
 
 <section data-v="inicio"><div id="inicioBody"></div></section>
@@ -1273,6 +1273,37 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pf]');if
 function subPlan(){db.doc('config/plan').onSnapshot(s=>{PLAN=s.exists?s.data():null;renderDir()},()=>{})}
 
 document.addEventListener('input',e=>{if(e.target.id==='pFil'||e.target.id==='pBus')renderProductos()});
+/* ---------- descargar en Excel (solo Dirección) ---------- */
+const curView=()=>$('section[data-v].on')?.dataset.v||'panel';
+const itTxt=l=>(l||[]).map(i=>`${i.cant} ${UN[i.unidad]||i.unidad||''} ${i.nombre||''}`.replace(/\s+/g,' ').trim()).join(', ');
+const filaMov=x=>({Fecha:x.fecha,Tipo:x.tipo,Canal:x.canal==='local'?'Local':'Reparto',Cliente:x.clienteNombre||'',Repartidor:x.repartidor||'',Camioneta:x.camioneta||'',Productos:itTxt(x.items),Total:+x.total||0,Cobrado:+x.cobrado||0,Medio:MED[x.medio]||x.medio||'',Remito:x.remito||'',Rotos:+x.rotos||0,Motivo:x.motivo||'',Consulta:x.consulta||'',Vendedor:x.vendedor||''});
+const filaPed=x=>({Fecha:x.fecha,Cliente:x.clienteNombre||'',Camioneta:x.camioneta||'',Estado:x.estado||'',Productos:itTxt(x.items),Total:+x.total||0,Origen:x.origen||'',Medio:x.medio||'',Notas:x.notas||x.nota||''});
+function hojasDe(v){const sal=saldos(),{m:st,comp}=stocks(),uc=ultConteo(),[a,b]=periodo();
+ const cli=()=>S.cli.map(c=>({Nombre:c.nombre,Dirección:c.direccion||'',Zona:c.zona||'',Teléfono:c.telefono||'',Camioneta:c.camioneta||'',Repartidor:c.repartidor||'',Días:diasTxt?diasTxt(c):'',Estado:c.estado||'activo',Lista:c.lista||1,'Pago habitual':MED[c.pagoHabitual]||c.pagoHabitual||'',Deuda:sal[c.id]||0,Notas:c.notas||''}));
+ const pro=()=>S.pro.map(p=>({Producto:p.nombre,Tipo:esHuevo(p)?'Huevo':'Extra',Unidad:esHuevo(p)?'cajón':(p.unidad||'unidad'),Stock:esHuevo(p)?+(st[p.id]/12).toFixed(2):st[p.id],'Stock en maples':esHuevo(p)?st[p.id]:'',Comprometido:esHuevo(p)?+(comp[p.id]/12).toFixed(2):comp[p.id],Mínimo:+p.minimo||'','Último conteo':uc[p.id]?.fecha||'','Conteo estimado':uc[p.id]?(uc[p.id].estimado?'sí':'no'):'',Precio:+p.p1||0,'Precio depósito':+p.pDep||'',Costo:+p.costo||'',Proveedor:p.proveedor||'',Estado:p.estado||''}));
+ const per=x=>x.fecha>=a&&x.fecha<=b;
+ switch(v){
+  case 'pedidos':return {Pedidos:S.ped.map(filaPed)};
+  case 'clientes':return {Clientes:cli()};
+  case 'productos':return {Stock:pro(),'Movimientos de stock':S.stk.map(x=>({Fecha:x.fecha,Tipo:x.tipo,Producto:proById(x.productoId)?.nombre||x.productoId,Cantidad:x.base,Proveedor:x.proveedor||'',Costo:+x.costo||'',Nota:x.nota||''}))};
+  case 'local':return {'Ventas en el local':S.mov.filter(esLocal).map(filaMov)};
+  case 'reparto':{const f=$('#rFecha')?.value||hoy();return {['Reparto '+f]:S.mov.filter(x=>x.fecha===f&&!esLocal(x)).map(filaMov),['Pedidos '+f]:S.ped.filter(x=>x.fecha===f).map(filaPed)}}
+  case 'caja':return {Cierres:S.cie.map(c=>{const o={};for(const [k,x] of Object.entries(c))if(typeof x!=='object')o[k]=x;return o}),Movimientos:S.mov.map(filaMov)};
+  case 'carga':return {Despachos:S.des.map(d=>({Fecha:d.fecha,Camioneta:d.camioneta,Estado:d.estado,Remito:d.remito||'','Armado por':d.armadoPor||'','Despachado por':d.despachadoPor||'','Recibido por':d.recibidoPor||'',Faltante:d.faltante||''})),Pedidos:S.ped.filter(x=>x.fecha>=hoy()).map(filaPed)};
+  case 'procesos':return {'Plan de trabajo':PLAN_T().map(t=>({Tarea:t.t,Estado:t.est,Responsable:t.resp,Fase:t.fase,Frente:t.frente,Inicio:t.ini,Fin:t.fin,Prioridad:t.pri}))};
+  default:return {['Ventas '+a+' a '+b]:S.mov.filter(per).map(filaMov),['Pedidos '+a+' a '+b]:S.ped.filter(per).map(filaPed),'Deudores':cli().filter(c=>c.Deuda>0).sort((x,y)=>y.Deuda-x.Deuda),'Stock':pro(),'Plan de trabajo':PLAN_T().map(t=>({Tarea:t.t,Estado:t.est,Responsable:t.resp,Inicio:t.ini,Fin:t.fin}))};
+ }}
+async function bajarExcel(){const v=curView(),hs=hojasDe(v),nom=`las-catalinas-${v}-${hoy()}`;
+ if(!window.XLSX)await new Promise(r=>{const sc=document.createElement('script');sc.src='xlsx.js';sc.onload=r;sc.onerror=r;document.head.appendChild(sc)});
+ if(window.XLSX){const wb=XLSX.utils.book_new();for(const [n,rows] of Object.entries(hs)){const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{'Sin datos':''}]);XLSX.utils.book_append_sheet(wb,ws,n.replace(/[\\/?*\[\]:]/g,'-').slice(0,31))}XLSX.writeFile(wb,nom+'.xlsx');return}
+ // sin el escritor de Excel: CSV que abre Excel (primera hoja)
+ const [n,rows]=Object.entries(hs)[0],cols=[...new Set(rows.flatMap(Object.keys))],q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+ const csv='\ufeff'+[cols.map(q).join(';'),...rows.map(r=>cols.map(c=>q(r[c])).join(';'))].join('\r\n');
+ const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const ln=document.createElement('a');ln.href=u;ln.download=nom+'.csv';ln.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+document.addEventListener('click',e=>{if(e.target.id==='xlsBtn')bajarExcel().catch(err=>note('No se pudo armar el Excel: '+err.message))});
+function verXls(){const b=$('#xlsBtn');if(b)b.hidden=!(USER?tiene('direccion'):true)}
+setInterval(verXls,1500);
+
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
 const SOLO_REP=()=>!!USER&&PFS(USER).length>0&&PFS(USER).every(p=>p==='reparto');

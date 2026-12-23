@@ -52,6 +52,7 @@ mk=Image.new('RGB',(512,512),fondo);t=int(512*0.8);mk.paste(logo.resize((t,t),Im
 eb=os.path.join(NODE_DIR,'node_modules','.bin','esbuild')
 for e,o in (('app.js','app.js'),('setup.js','setup.js')):
     subprocess.run([eb,os.path.join(AQUI,'src',e),'--bundle','--format=esm','--minify','--target=es2020','--log-level=warning','--outfile='+os.path.join(PUB,o)],check=True,cwd=NODE_DIR,env={**os.environ,'NODE_PATH':os.path.join(NODE_DIR,'node_modules')})
+subprocess.run([eb,os.path.join(AQUI,'src','xlsx.js'),'--bundle','--format=iife','--minify','--target=es2020','--log-level=warning','--outfile='+os.path.join(PUB,'xlsx.js')],check=True,cwd=NODE_DIR,env={**os.environ,'NODE_PATH':os.path.join(NODE_DIR,'node_modules')})
 import json,hashlib
 ver=hashlib.sha1(open(os.path.join(PUB,'index.html'),'rb').read()+open(os.path.join(PUB,'app.js'),'rb').read()).hexdigest()[:10]
 json.dump({"name":"Las Catalinas","short_name":"Las Catalinas","start_url":"./#inicio","scope":"./","display":"standalone","orientation":"portrait",
