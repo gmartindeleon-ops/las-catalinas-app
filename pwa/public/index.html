@@ -912,7 +912,9 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
   k=K(cn(caj(ph)),'Cajones a preparar hoy','hl')+K(dsp+' de '+cams.length,'Camionetas despachadas')+K(money(loc),'Vendido hoy en el local')+K(cn(caj(pm)),'Cajones para mañana')+K(bajo.length,'Productos bajo el mínimo',bajo.length?'bad':'')+K(ing,'Ingresos de mercadería hoy');
   g=B('Carga y despacho','data-go="#carga"','pri')+B('Venta en el local','data-go="#local"','pri')+B('Productos y stock','data-go="#productos"')+B('+ Ingreso de mercadería','data-act="stk"')+B('Pedidos','data-go="#pedidos"')+B('Procesos del día','data-go="#procesos"');
   x=Object.keys(porCam).length?`<h3 style="margin:0 0 6px">Carga de hoy por camioneta</h3><div class="chips">${Object.entries(porCam).map(([c,n])=>`<span><b>${esc(c)}</b>: ${cn(n)} cajones</span>`).join('')}</div>`:''}
- el.innerHTML=`<h2 style="margin:0 0 12px">${esc(fmtD(h))} · circuito del día</h2>${circuito()}<div class="kpis">${k}</div><div class="go">${g}</div>${x}`}
+ const mia=pf==='ventas'&&typeof renderMis==='function';
+ el.innerHTML=(mia?`<h2 style="margin:0 0 12px">Hola, ${esc(USER.nombre)} · esto es lo tuyo de hoy</h2><div class="grid2" style="margin-bottom:22px"><div class="box" id="inMis"></div><div class="box">${semanaHTML(h)}</div></div>`:'')+`<h2 style="margin:0 0 12px">${esc(fmtD(h))} · circuito del día</h2>${circuito()}<div class="kpis">${k}</div><div class="go">${g}</div>${x}`;
+ if(mia)renderMis(h,$('#inMis'))}
 let rAll=[];
 async function moverParada(id,d){const l=[...rAll],i=l.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
  try{for(let k=0;k<l.length;k++)if(l[k].orden!==k+1)await db.doc('clientes/'+l[k].id).update({orden:k+1})}catch(err){note(errTxt(err))}}
@@ -1422,29 +1424,37 @@ function misListas(){return S.chk.filter(c=>c.tipo==='lista')}
 function misId(){if(misSel)return misSel;if(USER&&!tiene('direccion'))return 'lista-'+slug(USER.nombre);const l=misListas();return (l.find(x=>/mili/.test(x.id))||l[0])?.id||'lista-mili'}
 function misDoc(){const id=misId(),d=chkDoc(id);return d||{id,tipo:'lista',duenio:id==='lista-'+slug(USER?.nombre)?USER?.nombre:id.replace(/^lista-/,'').replace(/^./,x=>x.toUpperCase()),items:MIS0.map((t,i)=>({id:'d'+i,t})),hechos:{}}}
 async function misSave(ch){const d=misDoc(),{id,...rest}=d;try{await db.doc('checklist/'+id).set({...rest,...ch,tipo:'lista'})}catch(err){note(errTxt(err))}}
-function renderMis(f){const el=$('#fxMis');if(!el||!MIS0)return;if(USER&&!tiene('ventas')&&!tiene('direccion')){el.innerHTML='';el.hidden=true;return}el.hidden=false;
- const d=misDoc(),it=d.items||[],hd=(d.hechos||{})[f]||{},pend=it.filter(x=>!hd[x.id]),ok=it.filter(x=>hd[x.id]);
+function renderMis(f,el){el=el||$('#fxMis');if(!el||!MIS0)return;if(USER&&!tiene('ventas')&&!tiene('direccion')){el.innerHTML='';el.hidden=true;return}el.hidden=false;el.classList.add('misBox');el.dataset.f=f;
+ const d=misDoc(),it=d.items||[],hd=(d.hechos||{})[f]||{},pend=it.filter(x=>!hd[x.id]),ok=it.filter(x=>hd[x.id]),ini=el.id==='inMis';
  const hist=[];for(let i=6;i>=0;i--){const dd=addDays(f,-i),n=it.filter(x=>(d.hechos||{})[dd]?.[x.id]).length;hist.push([fmtD(dd),n,it.length?Math.round(n/it.length*100)+'%':'—'])}
- const li=x=>{const i=it.indexOf(x);return `<li class="${hd[x.id]?'ok':''}"><input type="checkbox" data-mt="${esc(x.id)}" ${hd[x.id]?'checked':''} aria-label="Hecho">${misEdit===x.id?`<input data-keep="me-${esc(x.id)}" id="misEd" value="${esc(x.t)}" style="flex:1 1 200px"><button type="button" class="pri" data-ms="${esc(x.id)}">Guardar</button>`:`<span class="tt">${esc(x.t)}</span>`}
+ const li=x=>{const i=it.indexOf(x);return `<li class="${hd[x.id]?'ok':''}"><input type="checkbox" data-mt="${esc(x.id)}" ${hd[x.id]?'checked':''} aria-label="Hecho">${misEdit===x.id?`<input data-keep="me-${esc(x.id)}" class="misEd" value="${esc(x.t)}" style="flex:1 1 200px"><button type="button" class="pri" data-ms="${esc(x.id)}">Guardar</button>`:`<span class="tt">${esc(x.t)}</span>`}
   <button type="button" data-mu="${esc(x.id)}" ${i===0?'disabled':''} aria-label="Subir">↑</button><button type="button" data-md="${esc(x.id)}" ${i===it.length-1?'disabled':''} aria-label="Bajar">↓</button><button type="button" data-me="${esc(x.id)}" aria-label="Editar">✎</button><button type="button" class="danger" data-mx="${esc(x.id)}" aria-label="Borrar">✕</button></li>`};
  const restore=keepInputs(el);
- el.innerHTML=`<div class="dh" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Tareas de ${esc(d.duenio||'')} · ${esc(fmtD(f))}</h3>${tiene('direccion')&&misListas().length>1?`<select id="misSel">${misListas().map(l=>`<option value="${esc(l.id)}"${l.id===d.id?' selected':''}>${esc(l.duenio||l.id)}</option>`).join('')}</select>`:''}</div>
+ el.innerHTML=`<div class="dh" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">${ini?'Mis tareas de hoy':'Tareas de '+esc(d.duenio||'')} · ${esc(fmtD(f))}</h3>${!ini&&tiene('direccion')&&misListas().length>1?`<select class="misSel">${misListas().map(l=>`<option value="${esc(l.id)}"${l.id===d.id?' selected':''}>${esc(l.duenio||l.id)}</option>`).join('')}</select>`:''}<span class="chip ${ok.length===it.length&&it.length?'':'warn'}">${ok.length} de ${it.length} hechas</span></div>
  <p class="mut">Tildá lo que vas haciendo. Lo hecho baja al final; con ↑ ↓ cambiás el orden, ✎ edita y ✕ borra. Se guarda por día.</p>
- <div class="kpis" style="margin:8px 0"><div class="kpi hl"><b>${ok.length} de ${it.length}</b><span>Hechas hoy</span></div></div>
  <ul class="misL">${pend.map(li).join('')}${ok.map(li).join('')}</ul>
- <div style="display:flex;gap:8px;margin-top:10px"><input id="misNew" data-keep="misNew" placeholder="Nueva tarea" style="flex:1"><button type="button" class="pri" id="misAdd">Agregar</button></div>
- <h3 style="margin-top:18px">Mi cumplimiento, últimos 7 días</h3>${bars(hist,'g')}`;
+ <div style="display:flex;gap:8px;margin-top:10px"><input class="misNew" data-keep="misNew" placeholder="Nueva tarea" style="flex:1"><button type="button" class="pri misAdd">Agregar</button></div>
+ ${ini?'':`<h3 style="margin-top:18px">Cumplimiento, últimos 7 días</h3>${bars(hist,'g')}`}`;
  restore()}
-document.addEventListener('click',e=>{const t=e.target,f=$('#fxFecha')?.value||hoy();if(!t.closest?.('#fxMis'))return;const d=misDoc(),it=[...(d.items||[])];
+// Calendario de la semana para la pantalla de inicio de ventas.
+function semanaHTML(h){const w=lunes(h),d=misDoc(),it=d.items||[],wd=chkDoc('sem-'+w)?.done||{},meta=CFG().meta;
+ const cel=i=>{const f=addDays(w,i),hd=(d.hechos||{})[f]||{},n=it.filter(x=>hd[x.id]).length,pe=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'),con=new Set(pe.map(p=>p.clienteId)),prog=delDia(f,''),falt=prog.filter(c=>!con.has(c.id)).length,pas=f<h,hoyC=f===h;
+  return `<div style="border:${hoyC?'2px solid var(--acc,#f5b400)':'1px solid var(--line)'};border-radius:12px;padding:10px;display:grid;gap:4px;align-content:start;${pas?'opacity:.75':''}"><b>${esc(fmtD(f))}${hoyC?' · hoy':''}</b>
+   <span class="${f>h?'mut':n===it.length&&it.length?'okc':pas?'red':''}">${f>h?'Tareas: '+it.length:'Tareas: '+n+' de '+it.length}</span>
+   <span>Pedidos: <b>${pe.length}</b> <span class="mut">(meta ${meta})</span></span>
+   ${f>=h&&falt?`<span class="red">${falt} clientes del día sin pedido</span>`:''}</div>`};
+ return `<h3 style="margin:0 0 8px">Mi semana</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${[0,1,2,3,4,5].map(cel).join('')}</div>
+ <h3 style="margin:16px 0 6px">Tareas de la semana</h3><ul class="misL">${SEMANA.map(x=>`<li class="${wd[x.id]?'ok':''}"><span class="tt">${wd[x.id]?'✔ ':''}${esc(x.t)}</span>${x.auto?`<span class="mut" style="font-size:13px">${esc(x.auto(w))}</span>`:''}</li>`).join('')}</ul><p class="mut" style="font-size:13px">Se tildan en <a href="#procesos">Procesos del día</a>.</p>`}
+document.addEventListener('click',e=>{const t=e.target,box=t.closest?.('.misBox');if(!box)return;const f=box.dataset.f||hoy(),d=misDoc(),it=[...(d.items||[])];
  const mv=(id,k)=>{const i=it.findIndex(x=>x.id===id),j=i+k;if(i<0||j<0||j>=it.length)return;[it[i],it[j]]=[it[j],it[i]];misSave({items:it})};
  if(t.dataset.mu)mv(t.dataset.mu,-1);else if(t.dataset.md)mv(t.dataset.md,1);
- else if(t.dataset.me){misEdit=t.dataset.me;renderMis(f);$('#misEd')?.focus()}
- else if(t.dataset.ms){const v=$('#misEd').value.trim();misEdit=null;if(v)misSave({items:it.map(x=>x.id===t.dataset.ms?{...x,t:v}:x)});else renderMis(f)}
+ else if(t.dataset.me){misEdit=t.dataset.me;renderMis(f,box);box.querySelector('.misEd')?.focus()}
+ else if(t.dataset.ms){const v=box.querySelector('.misEd').value.trim();misEdit=null;if(v)misSave({items:it.map(x=>x.id===t.dataset.ms?{...x,t:v}:x)});else renderMis(f,box)}
  else if(t.dataset.mx){if(t.textContent!=='¿Seguro?'){t.textContent='¿Seguro?';return}misSave({items:it.filter(x=>x.id!==t.dataset.mx)})}
- else if(t.id==='misAdd'){const v=$('#misNew').value.trim();if(!v)return;$('#misNew').value='';misSave({items:[...it,{id:'t'+Date.now().toString(36),t:v}]})}});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='misNew'){e.preventDefault();$('#misAdd').click()}else if(e.target.id==='misEd'){e.preventDefault();document.querySelector('[data-ms]')?.click()}});
-document.addEventListener('change',e=>{const t=e.target,f=$('#fxFecha')?.value||hoy();
- if(t.id==='misSel'){misSel=t.value;misEdit=null;renderMis(f)}
+ else if(t.classList.contains('misAdd')){const i=box.querySelector('.misNew'),v=i.value.trim();if(!v)return;i.value='';misSave({items:[...it,{id:'t'+Date.now().toString(36),t:v}]})}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const box=e.target.closest?.('.misBox');if(!box)return;if(e.target.classList.contains('misNew')){e.preventDefault();box.querySelector('.misAdd').click()}else if(e.target.classList.contains('misEd')){e.preventDefault();box.querySelector('[data-ms]')?.click()}});
+document.addEventListener('change',e=>{const t=e.target,box=t.closest?.('.misBox');if(!box)return;const f=box.dataset.f||hoy();
+ if(t.classList.contains('misSel')){misSel=t.value;misEdit=null;renderMis(f,box)}
  else if(t.dataset?.mt){const d=misDoc(),h={...(d.hechos||{})},dia={...(h[f]||{})};if(t.checked)dia[t.dataset.mt]=Date.now();else delete dia[t.dataset.mt];h[f]=dia;
   const lim=addDays(f,-60);for(const k of Object.keys(h))if(k<lim)delete h[k];misSave({hechos:h})}});
 
