@@ -897,8 +897,9 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
  else if(pf==='ventas'){const ph=ped(h),pm=ped(m1),pros=S.cli.filter(c=>c.estado==='prospecto').length;
   k=K(ph.length,'Pedidos para hoy · '+cn(caj(ph))+' cajones','hl')+K(pm.length,'Pedidos para mañana · '+cn(caj(pm))+' cajones')+K(money(v7),'Vendido últimos 7 días')+K(activos().length,'Clientes activos')+K(sp,'Sin pedir hace más de '+lim+' días',sp?'bad':'')+K(pros,'Prospectos');
   g=B('+ Cargar pedido','data-act="pd"','pri')+B('Venta en el local','data-go="#local"','pri')+B('Ver pedidos','data-go="#pedidos"')+B('+ Cliente nuevo','data-act="cli"')+B('Clientes','data-go="#clientes"');
-  const t0=dOf(h);t0.setHours(0,0,0,0);const tom=S.ped.filter(p=>(p.ts||0)>=t0.getTime()),md={};for(const p of tom){const k=p.medio||'Sin dato';md[k]=(md[k]||0)+1}
-  x=(tom.length?`<h3 style="margin:0 0 6px">Pedidos tomados hoy por medio</h3><div class="chips">${Object.entries(md).map(([k,v])=>`<span><b>${esc(k)}</b>: ${v}</span>`).join('')}</div>`:'')+alertaHTML()}
+  const dd=typeof deudores==='function'?deudores():[],tot=dd.reduce((s,r)=>s+r.s,0);
+  x=(typeof renderMis==='function'?`<div class="grid2" style="margin:22px 0"><div class="box" id="inMis"></div><div class="box">${semanaHTML(h)}</div></div>`:'')+`<div class="box" style="margin-bottom:22px">${alertaHTML()}</div>`
+   +`<div class="box"><h3>Deuda a cobrar · ${money(tot)} <span class="mut" style="font-size:14px;font-weight:400">(${dd.length} clientes)</span></h3>${dd.length?`<ul class="list">${dd.slice(0,12).map(r=>{const tel=(r.c.telefono||'').replace(/\D/g,'');return `<li><span><i class="sem ${r.sem}"></i><b>${esc(r.c.nombre)}</b> <span class="mut">${tel?`<a href="https://wa.me/${tel.length===10?'549'+tel:tel}" target="_blank" rel="noopener">${esc(r.c.telefono)}</a>`:'sin teléfono'}</span>${r.c.deudaNota?`<div class="mut">💬 ${esc(r.c.deudaNota)}</div>`:''}</span><span class="red">${money(r.s)}</span></li>`}).join('')}</ul>`:'<p class="mut">Nadie debe.</p>'}<p><a href="#finanzas">Ver todas y anotar comentarios en Finanzas</a></p></div>`}
  else if(pf==='carga'){const cams=camsDe(h),ph=ped(h),arm=cams.filter(c=>['armada','despachada','recibida'].includes(desOf(h,c)?.estado)).length;
   k=K(cn(caj(ph)),'Cajones a armar hoy','hl')+K(arm+' de '+cams.length,'Camionetas armadas')+K(ph.length,'Pedidos de hoy');g=B('Armar la carga','data-go="#carga"','pri')+B('Ver pedidos','data-go="#pedidos"')}
  else if(pf==='reparto'){const ph=ped(h),ruta=new Set([...ph.map(p=>p.clienteId),...delDia(h,cam).map(c=>c.id)]),vis=new Set(S.mov.filter(m=>m.fecha===h&&ruta.has(m.clienteId)).map(m=>m.clienteId)).size;
@@ -913,7 +914,7 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
   g=B('Carga y despacho','data-go="#carga"','pri')+B('Venta en el local','data-go="#local"','pri')+B('Productos y stock','data-go="#productos"')+B('+ Ingreso de mercadería','data-act="stk"')+B('Pedidos','data-go="#pedidos"')+B('Procesos del día','data-go="#procesos"');
   x=Object.keys(porCam).length?`<h3 style="margin:0 0 6px">Carga de hoy por camioneta</h3><div class="chips">${Object.entries(porCam).map(([c,n])=>`<span><b>${esc(c)}</b>: ${cn(n)} cajones</span>`).join('')}</div>`:''}
  const mia=pf==='ventas'&&typeof renderMis==='function';
- el.innerHTML=(mia?`<h2 style="margin:0 0 12px">Hola, ${esc(USER.nombre)} · esto es lo tuyo de hoy</h2><div class="grid2" style="margin-bottom:22px"><div class="box" id="inMis"></div><div class="box">${semanaHTML(h)}</div></div>`:'')+`<h2 style="margin:0 0 12px">${esc(fmtD(h))} · circuito del día</h2>${circuito()}<div class="kpis">${k}</div><div class="go">${g}</div>${x}`;
+ el.innerHTML=`<h2 style="margin:0 0 12px">${esc(fmtD(h))} · circuito del día</h2>${circuito()}<div class="kpis">${k}</div><div class="go">${g}</div>${x}`;
  if(mia)renderMis(h,$('#inMis'))}
 let rAll=[];
 async function moverParada(id,d){const l=[...rAll],i=l.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
