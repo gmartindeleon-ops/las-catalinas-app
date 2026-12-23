@@ -204,9 +204,9 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <button type="button" class="repBtn" id="repEntrar">Ingresar con código</button>
  <nav id="nav">
   <a href="#inicio" data-t="inicio" hidden><span class="ni" aria-hidden="true">🏠</span><span class="nl">Inicio</span><span class="ns">Inicio</span></a>
+  <a href="#procesos" data-t="procesos"><span class="ni" aria-hidden="true">✅</span><span class="nl">Procesos del día</span><span class="ns">Procesos</span></a>
   <a href="#panel" data-t="panel"><span class="ni" aria-hidden="true">📊</span><span class="nl">Panel de Dirección</span><span class="ns">Panel</span></a>
   <a href="#finanzas" data-t="finanzas"><span class="ni" aria-hidden="true">💰</span><span class="nl">Finanzas</span><span class="ns">Finanzas</span></a>
-  <a href="#procesos" data-t="procesos"><span class="ni" aria-hidden="true">✅</span><span class="nl">Procesos del día</span><span class="ns">Procesos</span></a>
   <a href="#pedidos" data-t="pedidos"><span class="ni" aria-hidden="true">📝</span><span class="nl">Pedidos</span><span class="ns">Pedidos</span></a>
   <a href="#carga" data-t="carga"><span class="ni" aria-hidden="true">📦</span><span class="nl">Carga y despacho</span><span class="ns">Carga</span></a>
   <a href="#reparto" data-t="reparto"><span class="ni" aria-hidden="true">🚚</span><span class="nl">Reparto</span><span class="ns">Reparto</span></a>
@@ -530,7 +530,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alertaDias:15,camionetas:['Sprinter','Berlingo'],...S.cfg});
 
 /* ---------- navegación ---------- */
-const VIEWS=['inicio','panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos'];
+const VIEWS=['inicio','procesos','panel','finanzas','pedidos','carga','reparto','local','caja','clientes','productos'];
 let REP=null,USER=null;
 const PERF={direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
 const perfKey=t=>{const n=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return n.startsWith('dir')?'direccion':n.startsWith('ven')||n.startsWith('ped')||n.startsWith('tom')?'ventas':n.startsWith('car')||n.startsWith('arm')?'carga':n.startsWith('dep')||n.startsWith('alm')?'deposito':'reparto'};
