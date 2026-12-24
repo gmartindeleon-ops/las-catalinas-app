@@ -11,6 +11,16 @@ $('#fA').addEventListener('submit',async e=>{e.preventDefault();const u=$('#aU')
 $('#fI').addEventListener('submit',async e=>{e.preventDefault();const f=$('#iF').files[0];if(!f){log('Elegí el archivo de datos.');return}
  if(!auth.currentUser){log('Primero entrá con el usuario de dirección (paso 1).');return}
  const data=JSON.parse(await f.text());let n=0,b=writeBatch(fs),k=0;
- try{for(const [col,docs] of Object.entries(data))for(const [id,d] of Object.entries(docs)){b.set(doc(fs,col,id),d,{merge:true});n++;if(++k===400){await b.commit();b=writeBatch(fs);k=0}}
-  if(k)await b.commit();log('Cargados '+n+' documentos.')}catch(x){log('Error al cargar: '+(x.code||x.message))}});
+ // "soloVacios": completa solo los campos que faltan o están vacíos; no crea documentos ni pisa datos.
+ const vacio=v=>v==null||(typeof v==='string'&&!v.trim());
+ const {soloVacios,...resto}=data;
+ try{for(const [col,docs] of Object.entries(resto))for(const [id,d] of Object.entries(docs)){b.set(doc(fs,col,id),d,{merge:true});n++;if(++k===400){await b.commit();b=writeBatch(fs);k=0}}
+  if(k)await b.commit();if(n)log('Cargados '+n+' documentos.');
+  if(soloVacios){let comp=0,campos=0,noEx=0,llenos=0;b=writeBatch(fs);k=0;
+   for(const [col,docs] of Object.entries(soloVacios))for(const [id,d] of Object.entries(docs)){const s=await getDoc(doc(fs,col,id));if(!s.exists()){noEx++;continue}
+    const cur=s.data(),nv={};for(const [c,v] of Object.entries(d))if(vacio(cur[c])&&!vacio(v))nv[c]=v;
+    if(!Object.keys(nv).length){llenos++;continue}
+    b.set(doc(fs,col,id),nv,{merge:true});comp++;campos+=Object.keys(nv).length;if(++k===400){await b.commit();b=writeBatch(fs);k=0}}
+   if(k)await b.commit();log(`Completados ${comp} documentos (${campos} campos). Salteados: ${llenos} ya tenían el dato y ${noEx} no existen.`)}}
+ catch(x){log('Error al cargar: '+(x.code||x.message))}});
 onAuthStateChanged(auth,u=>{$('#estado').textContent=u?'Sesión: '+u.email.split('@')[0]:'Sin sesión'});
