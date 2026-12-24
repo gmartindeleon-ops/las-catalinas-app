@@ -58,7 +58,7 @@ service cloud.firestore {
     }
     match /movimientos/{id} {
       allow read: if verCam();
-      allow create: if nuevo().tipo in ['entrega', 'cobro', 'visita'] && (
+      allow create: if (nuevo().tipo == 'reventa' && es(['direccion'])) || nuevo().tipo in ['entrega', 'cobro', 'visita'] && (
         es(['direccion'])
         || (es(['ventas', 'deposito']) && nuevo().get('canal', '') == 'local')
         || (es(['reparto']) && nuevo().repartidor == me().nombre && nuevo().get('canal', '') != 'local' && nuevo().get('camioneta', '') == miCam()));
