@@ -970,6 +970,7 @@ function eCalc(){const c=cliById($('#eCli').value),t=eTipo(),dep=$('#eDep').chec
  const hv=sumL(items.filter(i=>!i.extra)),ex=sumL(items.filter(i=>i.extra));
  const pct=eMedio()==='transferencia'&&t!=='visita'?+CFG().recargoTransf||0:0,rec=Math.round((hv+ex)*pct/100);
  return {c,t,items,hv,ex,rec,total:hv+ex+rec,sal:saldos()[c?.id]||0}}
+document.addEventListener('click',e=>{if(e.target.id!=='eSumDeuda')return;const k=eCalc();$('#eCobrado').value=Math.round(k.total+k.sal);cobManual=true;eSync()});
 function eSync(){const k=eCalc(),t=k.t;
  $('#eEntrega').style.display=t==='entrega'?'grid':'none';$('#eMotivoW').style.display=t==='visita'?'block':'none';$('#ePago').style.display=t==='visita'?'none':'grid';
  $('#eM3').closest('label').style.display=t==='cobro'?'none':'';if(t==='cobro'&&eMedio()==='cuenta')$('#eM1').checked=true;
@@ -978,7 +979,7 @@ function eSync(){const k=eCalc(),t=k.t;
  $('#eSum').innerHTML=t==='entrega'?`<div><span>Huevos</span><b>${money(k.hv)}</b></div>${k.ex?`<div><span>Extras (se cobran ahora)</span><b>${money(k.ex)}</b></div>`:''}${k.rec?`<div><span>Recargo transferencia ${CFG().recargoTransf}%</span><b>${money(k.rec)}</b></div>`:''}<div><span>Total a cobrar</span><b class="tot">${money(k.total)}</b></div>${eMedio()==='cuenta'&&k.ex?`<div class="mut">Queda a cuenta solo el huevo; los extras (${money(k.ex)}) se cobran ahora en efectivo.</div>`:''}`:`<div><span>Deuda actual</span><b>${money(k.sal)}</b></div>`;
  const cob=+$('#eCobrado').value||0,queda=k.sal+k.total-cob;
  $('#eSaldo').innerHTML=`Debía <b>${money(k.sal)}</b> → queda debiendo <b class="${queda>0?'red':'okc'}">${money(Math.max(0,queda))}</b>${queda<0?' (saldo a favor '+money(-queda)+')':''}`;
- const sq=k.sal;$('#eDeuda').className='deuda '+(sq>0?'si':'no');$('#eDeuda').innerHTML=sq>0?`<span>Debe ${money(sq)}</span><small>Cobrale antes de dejar más mercadería</small>`:'<span>Al día</span><small>No tiene deuda</small>';
+ const sq=k.sal;$('#eDeuda').className='deuda '+(sq>0?'si':'no');$('#eDeuda').innerHTML=sq>0?`<span>Debe ${money(sq)}</span><small>Cobrale antes de dejar más mercadería</small>${t==='entrega'&&eMedio()!=='cuenta'?`<button type="button" class="pri" id="eSumDeuda" style="margin-top:6px">Cobrar también la deuda: ${money(Math.round(k.total+sq))}</button>`:''}`:'<span>Al día</span><small>No tiene deuda</small>';
  $('#eTit').textContent=t==='entrega'?'Registrar entrega':t==='cobro'?'Registrar cobro':'Registrar visita sin entrega';
  const nx=k.items.filter(i=>i.extra).length;$('#eExtrasT').textContent=nx?`Extras (${nx} cargados)`:'Extras'}
 function eInfo(){const c=cliById($('#eCli').value);$('#eNom').textContent=c?.nombre||'';$('#eInfo').textContent=c?[c.direccion,diasTxt(c),'paga '+(MED[c.pagoHabitual||'efectivo']||'').toLowerCase()].filter(Boolean).join(' · '):''}
