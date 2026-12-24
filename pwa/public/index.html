@@ -256,6 +256,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
     <label>Hora de corte de pedidos<input id="cfgCorte" type="number" min="0" max="23" inputmode="numeric"></label>
     <label>Camionetas (separadas por coma)<input id="cfgCam"></label>
     <label>Capacidad en cajones por vuelta (ej.: Sprinter 30, Berlingo 30)<input id="cfgCap"></label>
+    <label>Ganancia bruta necesaria por día para cubrir los fijos (equilibrio, $)<input id="cfgFijos" type="number" min="0" inputmode="numeric"></label>
    </div>
    <div id="pwaUsers" style="display:grid;gap:10px"></div><textarea id="cfgReps" hidden></textarea>
    <label style="max-width:300px">Avisar cuando un cliente no pide hace más de (días)<input id="cfgAlerta" type="number" min="3" inputmode="numeric"></label>
@@ -541,7 +542,7 @@ const S={des:[],chk:[],cli:[],pro:[],mov:[],ped:[],stk:[],cie:[],cfg:{},ok:{}};
 let db=null,assets=null,editC=null,editP=null,editPd=null,sending=false,eCtx={};
 const note=t=>{$('#note').textContent=t};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alertaDias:15,camionetas:['Sprinter','Berlingo'],...S.cfg});
+const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alertaDias:15,fijosDia:864000,camionetas:['Sprinter','Berlingo'],...S.cfg});
 
 /* ---------- navegación ---------- */
 const VIEWS=['inicio','procesos','panel','finanzas','pedidos','carga','reparto','local','caja','clientes','productos'];
@@ -602,6 +603,12 @@ const activos=()=>S.cli.filter(c=>(c.estado||'activo')==='activo');
 function delDia(fecha,cam){const wd=dOf(fecha).getDay();return activos().filter(c=>(c.dias||[]).includes(wd)&&(!cam||c.camioneta===cam))}
 function periodo(){const v=$('#kPer').value,h=hoy();if(v==='m')return [h.slice(0,8)+'01',h];return [addDays(h,1-(+v)),h]}
 const diasTxt=c=>DIAS.filter(([n])=>(c.dias||[]).includes(n)).map(d=>d[1]).join(', ')||'Sin días';
+// Resultado de un día: usa las entregas cargadas; si no hay, los pedidos (estimado).
+function resDia(f){const ent=S.mov.filter(x=>x.tipo==='entrega'&&x.fecha===f),ped=S.ped.filter(x=>x.fecha===f&&x.estado!=='cancelado'),real=ent.length>0,src=real?ent:ped;
+ let v=0,c=0,sc=0,ls=0;for(const x of src)for(const i of x.items||[]){const lv=(+i.cant||0)*(+i.precio||0);v+=lv;const k=costoLinea(i);if(k==null){sc+=lv;if(lv)ls++}else c+=k}
+ const g=v-sc-c,fj=+CFG().fijosDia||0;return {f,real,n:src.length,v,c,sc,ls,g,fj,dif:g-fj,mg:v-sc?g/(v-sc)*100:0}}
+function equilibrioHTML(r){if(!r.n)return '';const ok=r.dif>=0;
+ return `<div class="kpi ${ok?'hl':'bad'}"><b>${money(r.g)}</b><span>Ganancia bruta ${r.real?'de lo entregado':'estimada de los pedidos'} (${Math.round(r.mg)}% de margen)</span></div><div class="kpi ${ok?'':'bad'}"><b>${ok?'✔ Llega':'Falta '+money(-r.dif)}</b><span>del equilibrio provisorio (${money(r.fj)} de ganancia por día)</span></div>${r.sc?`<div class="kpi bad"><b>${money(r.sc)}</b><span>Vendido sin costo cargado (${r.ls} ${r.ls===1?'línea':'líneas'}): la ganancia está incompleta</span></div>`:''}`}
 const costoLinea=i=>{const p=proById(i.productoId);if(!p||!+p.costo)return null;return baseOf(i)*(esHuevo(p)?+p.costo/12:+p.costo)};
 function camOpts(sel,todos){const cur=sel.value;sel.innerHTML=(todos?'<option value="">Todas</option>':'<option value="">Sin asignar</option>')+CFG().camionetas.map(x=>`<option>${esc(x)}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
 
@@ -694,8 +701,8 @@ function renderPanel(){
 }
 
 /* ---------- ajustes ---------- */
-function cargarCfg(){const c=CFG();$('#cfgTransf').value=c.recargoTransf;$('#cfgMedio').value=c.recargoMedio;$('#cfgCom').value=c.comision;$('#cfgMeta').value=c.meta;$('#cfgCorte').value=c.corte;$('#cfgCam').value=c.camionetas.join(', ');$('#cfgAlerta').value=c.alertaDias;$('#cfgCap').value=c.camionetas.map(k=>k+' '+capDe(k)).join(', ');$('#cfgReps').value=USERS().map(r=>[r.nombre,PERF[r.perfil]?.t||r.perfil,r.codigo,r.camioneta||''].join(', ').replace(/, $/,'')).join('\n')}
-$('#fCfg').addEventListener('submit',async e=>{e.preventDefault();const d={recargoTransf:+$('#cfgTransf').value||0,recargoMedio:+$('#cfgMedio').value||0,comision:+$('#cfgCom').value||0,meta:+$('#cfgMeta').value||40,corte:+$('#cfgCorte').value||17,camionetas:$('#cfgCam').value.split(',').map(s=>s.trim()).filter(Boolean),alertaDias:+$('#cfgAlerta').value||15,capacidades:Object.fromEntries($('#cfgCap').value.split(',').map(x=>x.trim().match(/^(.*\S)\s+(\d+(?:[.,]\d+)?)$/)).filter(Boolean).map(m=>[m[1],+m[2].replace(',','.')])),usuarios:$('#cfgReps').value.split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(a=>a[0]&&a[2]).map(([nombre,perfil,codigo,camioneta])=>({nombre,perfil:perfKey(perfil),codigo,camioneta:camioneta||''}))};
+function cargarCfg(){const c=CFG();$('#cfgTransf').value=c.recargoTransf;$('#cfgMedio').value=c.recargoMedio;$('#cfgCom').value=c.comision;$('#cfgMeta').value=c.meta;$('#cfgCorte').value=c.corte;$('#cfgCam').value=c.camionetas.join(', ');$('#cfgAlerta').value=c.alertaDias;$('#cfgFijos').value=c.fijosDia;$('#cfgCap').value=c.camionetas.map(k=>k+' '+capDe(k)).join(', ');$('#cfgReps').value=USERS().map(r=>[r.nombre,PERF[r.perfil]?.t||r.perfil,r.codigo,r.camioneta||''].join(', ').replace(/, $/,'')).join('\n')}
+$('#fCfg').addEventListener('submit',async e=>{e.preventDefault();const d={recargoTransf:+$('#cfgTransf').value||0,recargoMedio:+$('#cfgMedio').value||0,comision:+$('#cfgCom').value||0,meta:+$('#cfgMeta').value||40,corte:+$('#cfgCorte').value||17,camionetas:$('#cfgCam').value.split(',').map(s=>s.trim()).filter(Boolean),alertaDias:+$('#cfgAlerta').value||15,fijosDia:+$('#cfgFijos').value||864000,capacidades:Object.fromEntries($('#cfgCap').value.split(',').map(x=>x.trim().match(/^(.*\S)\s+(\d+(?:[.,]\d+)?)$/)).filter(Boolean).map(m=>[m[1],+m[2].replace(',','.')])),usuarios:$('#cfgReps').value.split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(a=>a[0]&&a[2]).map(([nombre,perfil,codigo,camioneta])=>({nombre,perfil:perfKey(perfil),codigo,camioneta:camioneta||''}))};
  try{await db.doc('config/general').set({...S.cfg,...d});$('#cfgMsg').textContent='Guardado.'}catch(err){$('#cfgMsg').textContent=errTxt(err)}});
 
 /* ---------- editor de productos (pedido y visita) ---------- */
@@ -779,7 +786,7 @@ function renderPedidos(){
  for(const p of act)for(const i of p.items||[]){const k=(p.camioneta||'Sin camioneta');carga[k]=carga[k]||{};const pr=proById(i.productoId);if(!pr)continue;carga[k][pr.id]=(carga[k][pr.id]||0)+baseOf(i)}
  const prog=delDia(f,cam),conPed=new Set(act.map(p=>p.clienteId)),faltan=prog.filter(c=>!conPed.has(c.id));
  const tard=act.filter(p=>p.tardio).length;
- $('#pdRes').innerHTML=`<div class="kpis"><div class="kpi hl"><b>${act.length}</b><span>Pedidos para el ${esc(fmtD(f))}</span></div><div class="kpi ${faltan.length?'bad':''}"><b>${faltan.length}</b><span>Clientes del día sin pedido</span></div><div class="kpi"><b>${money(act.reduce((s,p)=>s+(+p.total||0),0))}</b><span>Total estimado</span></div><div class="kpi ${tard?'bad':''}"><b>${tard}</b><span>Pedidos tardíos (después de las ${cfg.corte} h)</span></div></div>
+ $('#pdRes').innerHTML=`<div class="kpis"><div class="kpi hl"><b>${act.length}</b><span>Pedidos para el ${esc(fmtD(f))}</span></div><div class="kpi ${faltan.length?'bad':''}"><b>${faltan.length}</b><span>Clientes del día sin pedido</span></div><div class="kpi"><b>${money(act.reduce((s,p)=>s+(+p.total||0),0))}</b><span>Total estimado</span></div><div class="kpi ${tard?'bad':''}"><b>${tard}</b><span>Pedidos tardíos (después de las ${cfg.corte} h)</span></div>${!USER||tiene('direccion')?equilibrioHTML(resDia(f)):''}</div>
  ${Object.entries(carga).map(([k,m])=>`<h3 style="font-size:17px;margin-bottom:6px">Carga ${esc(k)}</h3><div class="carga">${Object.entries(m).map(([id,b])=>`<span>${esc(stockTxt(proById(id),b))} · ${esc(proById(id)?.nombre)}</span>`).join('')}</div>`).join('')}
  ${sinPedir().length?`<div class="note">${sinPedir().length} clientes no piden hace más de ${cfg.alertaDias} días. <a href="#procesos">Ver a quién escribirle</a></div>`:''}
  ${faltan.length?`<p class="mut">Sin pedido: ${faltan.map(c=>esc(c.nombre)).join(', ')}.</p>`:''}`;
@@ -1416,6 +1423,10 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-dns]');i
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.dnc){e.preventDefault();guardarNotaDeuda(e.target.dataset.dnc)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.semc!=null&&t.dataset.semc)db.doc('clientes/'+t.dataset.semc).update({semaforo:t.value||null}).catch(err=>note(errTxt(err)));else if(t.id==='fiFil')renderFinanzas()});
 document.addEventListener('input',e=>{if(e.target.id==='fiBus')renderFinanzas()});
+function gananciaDiasHTML(){const h=hoy(),l=[];for(let i=13;i>=0;i--){const r=resDia(addDays(h,-i));if(r.n)l.push(r)}
+ const fj=+CFG().fijosDia||0,ok=l.filter(r=>r.dif>=0).length;
+ return `<h3>Ganancia por día contra el punto de equilibrio</h3><p class="mut" style="margin-top:-6px">Ganancia bruta = venta menos costo de la mercadería. Se compara con ${money(fj)} por día, la ganancia bruta que hace falta para cubrir los gastos fijos. Es una referencia PROVISORIA: la planilla de fijos mezcla gastos de la casa; se corrige en Ajustes cuando esté revisada. Si el día no tiene entregas cargadas, se calcula con los pedidos. Los costos por cajón todavía son preliminares.</p>
+ ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Día</th><th>Base</th><th>Venta</th><th>Costo</th><th>Ganancia bruta</th><th>Margen</th><th>Equilibrio</th><th>Sin costo</th></tr></thead><tbody>${l.reverse().map(r=>`<tr><td data-l="Día"><b>${esc(fmtD(r.f))}</b></td><td data-l="Base">${r.real?'Entregas':'Pedidos'}</td><td data-l="Venta">${money(r.v)}</td><td data-l="Costo">${money(r.c)}</td><td data-l="Ganancia bruta"><b>${money(r.g)}</b></td><td data-l="Margen">${Math.round(r.mg)}%</td><td data-l="Equilibrio" class="${r.dif>=0?'okc':'red'}"><b>${r.dif>=0?'✔ Llega (+'+money(r.dif)+')':'Falta '+money(-r.dif)}</b></td><td data-l="Sin costo" class="${r.sc?'red':'mut'}">${r.sc?money(r.sc)+' · incompleta':'—'}</td></tr>`).join('')}</tbody></table></div><p class="mut">Llegó al equilibrio ${ok} de ${l.length} días con datos.</p>`:'<p class="mut">Todavía no hay días con pedidos o entregas.</p>'}`}
 // Bloque financiero que ve solo Dirección.
 function renderFiDir(){const el=$('#fiDir');if(!el)return;if(USER&&!tiene('direccion')){el.innerHTML='';return}
  const h=hoy(),a=addDays(h,-29),mv=S.mov.filter(x=>x.fecha>=a&&x.fecha<=h),ent=mv.filter(x=>x.tipo==='entrega');
@@ -1428,6 +1439,7 @@ function renderFiDir(){const el=$('#fiDir');if(!el)return;if(USER&&!tiene('direc
  <div class="kpis"><div class="kpi hl"><b>${money(vend)}</b><span>Vendido (${ent.length} entregas, ${money(vend/dias)} por día con venta)</span></div><div class="kpi"><b>${money(ef+tr)}</b><span>Cobrado: ${money(ef)} efectivo · ${money(tr)} transf.</span></div><div class="kpi ${vend>ef+tr?'bad':''}"><b>${money(vend-ef-tr)}</b><span>Vendido menos cobrado (sube la deuda si es positivo)</span></div><div class="kpi"><b>${conCosto?Math.round(marg/conCosto*100)+'%':'—'}</b><span>${conCosto?'Margen bruto '+money(marg):'Margen: faltan costos (saldrán de Treinta)'}</span></div><div class="kpi ${dif?'bad':''}"><b>${cies.length?money(dif):'—'}</b><span>${cies.length?'Diferencias de caja ('+cies.length+' cierres)':'Sin cierres de caja'}</span></div></div>
  <div class="grid2"><div class="box"><h3>Vendido contra cobrado, últimas 2 semanas</h3><div style="display:flex;gap:4px;align-items:flex-end;height:110px">${vv.map(([v,c],i)=>`<div style="flex:1;display:flex;align-items:flex-end;justify-content:center;gap:1px;height:100%" title="${esc(fmtD(ds[i]))}: vendido ${money(v)} · cobrado ${money(c)}"><i style="width:45%;background:var(--line);height:${v/mx*100}%"></i><i style="width:45%;background:var(--ok);height:${c/mx*100}%"></i></div>`).join('')}</div><div class="colx">${ds.map(d=>`<span>${dOf(d).getDate()}</span>`).join('')}</div><p class="mut" style="font-size:12px">Gris: vendido · Verde: cobrado.</p></div>
  <div class="box">${bajasHTML()}</div>
+ <div class="box" style="grid-column:1/-1">${gananciaDiasHTML()}</div>
  <div class="box" style="grid-column:1/-1"><h3>Referencia de las planillas <span class="chip warn">preliminar</span></h3><p class="mut" style="margin-top:-6px">Números sacados de las planillas del OneDrive y de las reuniones de diciembre. No están validados con Matías: sirven de referencia hasta que la app y Treinta tengan los datos reales.</p>
   <ul class="list"><li><span>Costos fijos por día (6 días por semana)</span><b>~ $864.000 a $910.000</b></li><li><span>Cajones por día para cubrir fijos (margen 6.000 a 10.000 por cajón)</span><b>90 a 145</b></li><li><span>Venta medida en junio</span><b>~73 cajones por día</b></li><li><span>Deuda con proveedores</span><b>~ $60,6 M</b></li><li><span>Préstamos y cuotas</span><b>~ $38,6 M + USD 3.300</b></li><li><span>Clientes que deben (planilla de deudores)</span><b>~ $10,7 M</b></li><li><span>Incobrables o en gestión (3 clientes grandes)</span><b>~ $43 M</b></li><li><span>Cheques endosados, varios rebotados</span><b>~ $29,8 M</b></li></ul></div></div>`}
 
