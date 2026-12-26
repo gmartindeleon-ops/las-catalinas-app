@@ -484,6 +484,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
   <label>Tipo<select id="pCat"><option value="huevo">Huevo (cajón, maple)</option><option value="extra">Extra (por unidad)</option></select></label></div>
  <div class="three"><label>Lista 1<input id="pP1" type="number" inputmode="decimal" required></label><label>Lista 2<input id="pP2" type="number" inputmode="decimal"></label><label>Lista 3<input id="pP3" type="number" inputmode="decimal"></label></div>
  <div class="three"><label>Precio depósito<input id="pDep" type="number" inputmode="decimal"></label><label>Costo<input id="pCosto" type="number" inputmode="decimal"></label><label id="pMapleW">Precio por maple<input id="pMaple" type="number" inputmode="decimal" placeholder="cajón ÷ 12"></label></div>
+ <div class="three" id="pDepW"><label>Depósito: maple suelto<input id="pMapleDep" type="number" inputmode="decimal"></label><label>Depósito: medio cajón<input id="pMedioDep" type="number" inputmode="decimal"></label><label>Depósito: 5 cajones o más<input id="pDep2" type="number" inputmode="decimal"></label><label>Depósito: pallet (25 cajones)<input id="pDepPallet" type="number" inputmode="decimal"></label></div>
  <div class="three"><label id="pPalW">Cajones por pallet<input id="pPal" type="number" inputmode="numeric" placeholder="25"></label><label id="pUniW">Unidad<input id="pUni" placeholder="unidad, bolsa, kg"></label><label>Stock mínimo<input id="pMin" type="number" inputmode="decimal"></label></div>
  <div class="two"><label>Proveedor<input id="pProv" list="provs"></label>
   <label>Estado<select id="pEstado"><option value="activo">Activo</option><option value="nuevo">Lanzamiento (en prueba)</option><option value="inactivo">No se vende más</option></select></label></div>
@@ -567,7 +568,10 @@ const esHuevo=p=>(p?.cat||'huevo')==='huevo';
 const fac=(p,u)=>u==='cajon'?12:u==='medio'?6:u==='maple'?1:u==='pallet'?12*(+p?.cajPallet||25):1;
 const lista=(p,l)=>+(p?.['p'+l]||p?.p1||p?.precio||0);
 function precioBase(p,c,dep){const esp=c?.preciosEsp?.[p.id];if(+esp)return +esp;if(dep&&+p.pDep)return +p.pDep;return lista(p,c?.lista||1)}
-function precioU(p,c,u,dep){const b=precioBase(p,c,dep);if(!esHuevo(p))return b;if(u==='maple')return +p.pMaple||Math.round(b/12);if(u==='medio')return (+p.pMedio&&!+c?.preciosEsp?.[p.id]&&!dep)?+p.pMedio:Math.round(b/2*(1+(+CFG().recargoMedio||0)/100));return b}
+function precioU(p,c,u,dep,q){const b=precioBase(p,c,dep);if(!esHuevo(p))return b;const esp=+c?.preciosEsp?.[p.id];
+ // Venta en el depósito: maple suelto, medio, 5 o más cajones y pallet (25) tienen precio propio si está cargado.
+ if(dep&&!esp){if(u==='maple'&&+p.pMapleDep)return +p.pMapleDep;if(u==='medio'&&+p.pMedioDep)return +p.pMedioDep;if(u==='cajon'){if(+q>=25&&+p.pDepPallet)return +p.pDepPallet;if(+q>=5&&+p.pDep2)return +p.pDep2}}
+ if(u==='maple')return +p.pMaple||Math.round(b/12);if(u==='medio')return (+p.pMedio&&!esp&&!dep)?+p.pMedio:Math.round(b/2*(1+(+CFG().recargoMedio||0)/100));return b}
 const baseOf=i=>+i.base||(+i.cant||0)*(i.unidad?fac(proById(i.productoId),i.unidad):1);
 function stockTxt(p,b){if(!esHuevo(p))return `${num(b,1)} ${p.unidad||'u.'}`;const neg=b<0,a=Math.abs(b),c=Math.floor(a/12),m=Math.round(a%12);return (neg?'-':'')+(c?`${c} caj`:'')+(m?`${c?' ':''}${m} mpl`:'')||'0'}
 const PL={cajon:'cajones',medio:'medios cajones',maple:'maples',pallet:'pallets'};
@@ -706,7 +710,7 @@ function lineas(elH,elX,pre,conPrecio,cli){
  return ex.some(p=>get(p.id));
 }
 function leerLineas(root,cli,dep){const out=[];root.querySelectorAll('.it').forEach(r=>{const q=+r.querySelector('.q').value||0;if(q<=0)return;const p=proById(r.dataset.id);if(!p)return;
- const u=esHuevo(p)?r.querySelector('.u').value:'u',precio=precioU(p,cli,u,dep);out.push({productoId:p.id,nombre:p.nombre,extra:!esHuevo(p),unidad:u,cant:q,base:q*fac(p,u),precio})});return out}
+ const u=esHuevo(p)?r.querySelector('.u').value:'u',precio=precioU(p,cli,u,dep,q);out.push({productoId:p.id,nombre:p.nombre,extra:!esHuevo(p),unidad:u,cant:q,base:q*fac(p,u),precio})});return out}
 const sumL=l=>l.reduce((s,i)=>s+i.cant*i.precio,0);
 
 
@@ -1132,17 +1136,17 @@ function renderProductos(){renderDest();
  $('#sMer').innerHTML=bars(Object.entries(mer).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,`${num(v)} mpl${ing[k]?' · '+num(v/ing[k]*100,1)+'%':''}`]),'b');
 }
 const dP=$('#dlgP');let pFotoId=null;
-function pCatSync(){const h=$('#pCat').value==='huevo';$('#pMapleW').style.display=h?'':'none';$('#pPalW').style.display=h?'':'none';$('#pUniW').style.display=h?'none':''}
+function pCatSync(){const h=$('#pCat').value==='huevo';$('#pMapleW').style.display=h?'':'none';$('#pDepW').style.display=h?'':'none';$('#pPalW').style.display=h?'':'none';$('#pUniW').style.display=h?'none':''}
 function abrirProducto(id){editP=id?proById(id):null;const p=editP||{};
  $('#pTit').textContent=editP?'Editar producto':'Nuevo producto';
- $('#pNombre').value=p.nombre||'';$('#pCat').value=p.cat||'huevo';$('#pP1').value=p.p1??p.precio??'';$('#pP2').value=p.p2??'';$('#pP3').value=p.p3??'';$('#pDep').value=p.pDep??'';$('#pCosto').value=p.costo??'';$('#pMaple').value=p.pMaple??'';$('#pPal').value=p.cajPallet??'';$('#pUni').value=p.unidad||'';$('#pMin').value=p.minimo??'';$('#pProv').value=p.proveedor||'';$('#pEstado').value=p.estado||'activo';$('#pFoto').value='';
+ $('#pNombre').value=p.nombre||'';$('#pCat').value=p.cat||'huevo';$('#pP1').value=p.p1??p.precio??'';$('#pP2').value=p.p2??'';$('#pP3').value=p.p3??'';$('#pDep').value=p.pDep??'';$('#pCosto').value=p.costo??'';$('#pMaple').value=p.pMaple??'';['pMapleDep','pMedioDep','pDep2','pDepPallet'].forEach(k=>$('#'+k).value=p[k]??'');$('#pPal').value=p.cajPallet??'';$('#pUni').value=p.unidad||'';$('#pMin').value=p.minimo??'';$('#pProv').value=p.proveedor||'';$('#pEstado').value=p.estado||'activo';$('#pFoto').value='';
  pFotoId=p.foto||null;$('#pFotoV').outerHTML=pFotoId?`<img id="pFotoV" class="ph" src="/_blob/${encodeURIComponent(pFotoId)}" alt="">`:'<div id="pFotoV" class="ph">sin foto</div>';
  $('#pFoto').disabled=!assets;$('#pFoto').title=assets?'':'Solo el dueño o un editor puede subir fotos';
  pCatSync();$('#pBorrar').style.display=editP?'':'none';$('#pBorrar').textContent='Borrar';$('#pErr').textContent='';dP.showModal()}
 $('#pCat').addEventListener('change',pCatSync);
 $('#fP').addEventListener('submit',async e=>{e.preventDefault();if(sending)return;
  const n=i=>$(i).value===''?null:+$(i).value;
- const d={nombre:$('#pNombre').value.trim(),cat:$('#pCat').value,p1:n('#pP1')||0,p2:n('#pP2'),p3:n('#pP3'),pDep:n('#pDep'),costo:n('#pCosto'),pMaple:n('#pMaple'),cajPallet:n('#pPal'),unidad:$('#pUni').value.trim(),minimo:n('#pMin'),proveedor:$('#pProv').value.trim(),estado:$('#pEstado').value,foto:pFotoId};
+ const d={nombre:$('#pNombre').value.trim(),cat:$('#pCat').value,p1:n('#pP1')||0,p2:n('#pP2'),p3:n('#pP3'),pDep:n('#pDep'),costo:n('#pCosto'),pMaple:n('#pMaple'),pMapleDep:n('#pMapleDep'),pMedioDep:n('#pMedioDep'),pDep2:n('#pDep2'),pDepPallet:n('#pDepPallet'),cajPallet:n('#pPal'),unidad:$('#pUni').value.trim(),minimo:n('#pMin'),proveedor:$('#pProv').value.trim(),estado:$('#pEstado').value,foto:pFotoId};
  sending=true;try{const fl=$('#pFoto').files[0];if(fl&&assets){const up=await assets.upload(await shrink(fl));d.foto=up.id}
   if(editP)await db.doc('productos/'+editP.id).update(d);else await db.collection('productos').add(d);dP.close()}catch(err){$('#pErr').textContent=errTxt(err)}sending=false});
 $('#pBorrar').addEventListener('click',async e=>{const b=e.currentTarget;if(b.textContent==='Borrar'){b.textContent='¿Seguro? Tocá de nuevo';return}
@@ -1320,7 +1324,7 @@ function pedVsEntHTML(){const [a,b]=periodo(),cams=[...new Set([...CFG().camione
 function renderDir(){const el=$('#dirExtra');if(!el||typeof PLAN0==='undefined')return;
  if(USER&&!tiene('direccion')){el.innerHTML=tiene('ventas')?`<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML(PLAN_VENTAS)}</div>`:'';return}
  const bj=S.cli.filter(c=>c.bajaPedida&&c.estado!=='perdido');
- el.innerHTML=`${bj.length?`<div class="box" style="grid-column:1/-1;border-color:var(--red)">${bajasHTML()}</div>`:''}<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
+ el.innerHTML=`${bj.length?`<div class="box" style="grid-column:1/-1;border-color:var(--red)">${bajasHTML()}</div>`:''}<div class="box" style="grid-column:1/-1">${pedVsEntHTML()}</div><div class="box" style="grid-column:1/-1">${planHTML()}</div><div class="box" style="grid-column:1/-1" id="dirExcel">${excelCambiosHTML()}</div><div class="box">${mercadoHTML()}</div><div class="box">${redesHTML()}</div>`}
 document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-pt]');if(!s)return;
  const T=PLAN_T().map(t=>t.id===s.dataset.pt?{...t,est:s.value}:t);PLAN={...(PLAN||{}),tareas:T};renderDir();
  try{await db.doc('config/plan').set({tareas:T,actualizado:Date.now(),por:USER?.nombre||''});if(!tiene('direccion'))render();$('#planMsg').textContent='Guardado.'}catch(err){$('#planMsg').textContent=errTxt(err)}});
@@ -1431,6 +1435,26 @@ function renderExcelDeudas(){const el=$('#fiExcel');if(!el)return;
  <div class="kpis">${orden.map(k=>`<div class="kpi"><b>${money(g[k].reduce((a,x)=>a+x.v,0))}</b><span>${esc(GRUPOS_XLS[k]||k)} (${g[k].length})</span></div>`).join('')}${XLS.annieHoja?`<div class="kpi"><b>${money(XLS.annieHoja)}</b><span>Hoja propia de Annie</span></div>`:''}</div>
  ${orden.map(k=>`<details${k==='activos'||k==='reparto'?' open':''}><summary><b>${esc(GRUPOS_XLS[k]||k)}</b></summary><div class="scroll"><table class="stack"><thead><tr><th>Nombre en el Excel</th><th>Excel</th><th>Cliente en la app</th><th>Saldo en la app</th><th>Diferencia</th></tr></thead><tbody>${g[k].sort((a,b)=>b.v-a.v).map(x=>{const cs=porSlug[slug(x.n)]||[],sa=cs.reduce((a,c)=>a+(sal[c.id]||0),0),d=x.v-sa;
   return `<tr><td data-l="Excel">${esc(x.n)}</td><td data-l="Excel"><b>${x.v?money(x.v):'vacío'}</b></td><td data-l="App">${cs.length?esc(cs.map(c=>c.nombre).join(' + ')):'<span class="mut">sin coincidencia</span>'}</td><td data-l="Saldo app">${cs.length?money(sa):'—'}</td><td data-l="Diferencia" class="${cs.length&&Math.abs(d)>=1?'red':'mut'}">${cs.length?(Math.abs(d)<1?'igual':money(d)):'—'}</td></tr>`}).join('')}</tbody></table></div></details>`).join('')}`}
+// Cambios que el robot trajo de los Excel de OneDrive (colección excelcambios) y dudas/avisos (excel/avisos). Solo Dirección.
+var XC=null,XCsub=false,XAV=null,XAVts=0,xcVer=20;
+function excelCambiosHTML(){if(typeof db==='undefined'||!db)return '';
+ if(!XCsub){XCsub=true;db.collection('excelcambios').onSnapshot(s=>{XC=s.docs.map(d=>({...d.data(),id:d.id}));renderDir()},()=>{XC=[];renderDir()})}
+ if(Date.now()-XAVts>60000){XAVts=Date.now();db.doc('excel/avisos').get().then(s=>{XAV=s.exists?s.data():{};renderDir()}).catch(()=>{XAV={}})}
+ const vv=x=>x==null||x===''?'<span class="mut">vacío</span>':Array.isArray(x)?esc(x.map(d=>(DIAS.find(([n])=>n===d)||[0,d])[1]).join(', ')):typeof x==='object'?esc(x.nombre||JSON.stringify(x).slice(0,60)):typeof x==='number'&&x>=1000?money(x):esc(String(x));
+ const nom=d=>{const [c,id]=String(d).split('/');if(c==='productos')return esc(proById(id)?.nombre||id);if(c==='clientes')return esc(S.cli.find(x=>x.id===id)?.nombre||id);return esc(d)};
+ const l=(XC||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),act=l.filter(x=>!x.revertido),dud=XAV?.dudas||[],av=XAV?.avisos||[];
+ return `<h3>Cambios traídos del Excel</h3><p class="mut" style="margin-top:-6px">Lo que el robot cambió en la app desde las planillas de OneDrive${XAV?.leido?' · última lectura '+esc(new Date(XAV.leido).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})):''}. Si algo no corresponde, tocá "Volver atrás" y se pone el valor anterior. Ojo: si el Excel no se corrige, el robot lo vuelve a traer.</p>
+ ${XC==null?'<p class="mut">Leyendo…</p>':l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cuándo</th><th>Qué</th><th>Campo</th><th>Antes</th><th>Ahora</th><th>De dónde</th><th></th></tr></thead><tbody>${l.slice(0,xcVer).map(x=>`<tr${x.revertido?' style="opacity:.55"':''}><td data-l="Cuándo">${esc(new Date(x.ts||0).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}))}</td><td data-l="Qué"><b>${nom(x.doc)}</b></td><td data-l="Campo">${x.campo==='__nuevo'?'cliente nuevo':esc(x.campo)}</td><td data-l="Antes">${x.campo==='__nuevo'?'—':vv(x.antes)}</td><td data-l="Ahora">${x.campo==='__nuevo'?'alta':vv(x.ahora)}</td><td data-l="De dónde" class="mut" style="font-size:12px">${esc(x.origen||'')}</td><td>${x.revertido?`<span class="mut">vuelto atrás${x.revertidoPor?' por '+esc(x.revertidoPor):''}</span>`:`<button class="btn sec" data-xcrev="${esc(x.id)}">Volver atrás</button>`}</td></tr>`).join('')}</tbody></table></div>${l.length>xcVer?`<button class="btn sec" id="xcMas">Ver ${Math.min(50,l.length-xcVer)} más (de ${l.length})</button>`:''}<p class="mut">${act.length} cambios vigentes, ${l.length-act.length} vueltos atrás.</p>`:'<p class="mut">Todavía el robot no trajo cambios.</p>'}
+ ${dud.length?`<h4 style="margin-bottom:4px">Dudas para revisar (${dud.length})</h4><ul class="list">${dud.map(d=>`<li><span>${esc(d)}</span></li>`).join('')}</ul>`:''}
+ ${av.length?`<details><summary><b>Avisos (${av.length})</b></summary><ul class="list">${av.map(d=>`<li><span>${esc(d)}</span></li>`).join('')}</ul></details>`:''}<p class="red" id="xcErr"></p>`}
+document.addEventListener('click',async e=>{if(e.target.id==='xcMas'){xcVer+=50;renderDir();return}
+ const b=e.target.closest('[data-xcrev]');if(!b)return;const x=(XC||[]).find(y=>y.id===b.dataset.xcrev);if(!x)return;
+ if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=x.campo==='__nuevo'?'¿Borrar el cliente?':'¿Seguro?';return}
+ b.disabled=true;try{
+  if(x.campo==='__nuevo'){const id=String(x.doc).split('/')[1];if(S.ped.some(p=>p.clienteId===id)||S.mov.some(m=>m.clienteId===id))throw new Error('ese cliente ya tiene pedidos o movimientos; dalo de baja desde Clientes');await db.doc(x.doc).delete()}
+  else await db.doc(x.doc).update({[x.campo]:x.antes??null});
+  await db.doc('excelcambios/'+x.id).update({revertido:Date.now(),revertidoPor:USER?.nombre||''})}
+ catch(err){const m=$('#xcErr');if(m)m.textContent='No se pudo volver atrás: '+(err.message||errTxt(err));b.disabled=false}});
 function reventasHTML(){const h=hoy(),l=S.mov.filter(x=>x.tipo==='reventa'&&x.fecha>=addDays(h,-30)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
  return `<h3>Ventas adicionales de reventa</h3><p class="mut" style="margin-top:-6px">Cosas que se compran y se venden aparte (por ejemplo, pistolitas de agua). Cargá los importes sin IVA, porque ya está descontado. Suman a la venta y a la ganancia del día y a las dos metas, pero no a la caja ni a la deuda de clientes.</p>
  <form id="fRv" class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end"><label>Día<input id="rvF" data-keep="rvF" type="date" value="${h}" required></label><label style="flex:2;min-width:160px">Producto<input id="rvP" data-keep="rvP" required placeholder="Pistolitas de agua"></label><label>Cantidad<input id="rvC" data-keep="rvC" type="number" min="0" step="any" required style="width:90px"></label><label>Costo por unidad<input id="rvCo" data-keep="rvCo" type="number" min="0" required style="width:120px"></label><label>Precio de venta por unidad<input id="rvPr" data-keep="rvPr" type="number" min="0" required style="width:120px"></label><label style="flex:1;min-width:140px">Nota (opcional)<input id="rvN" data-keep="rvN" placeholder="A quién, cómo pagó"></label><button class="btn">Agregar</button></form><p id="rvMsg" class="mut"></p>

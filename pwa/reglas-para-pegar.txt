@@ -11,6 +11,8 @@ service cloud.firestore {
     // El robot de Excel solo escribe excel/deudas: no cuenta como personal.
     function robot() { return activo() && misPerfiles().hasAny(['robot']); }
     function staff() { return activo() && !misPerfiles().hasAny(['robot']); }
+    // Para el robot: solo números mayores a 0 en los campos que cambian.
+    function numOk(k) { return !(k in request.resource.data.diff(resource.data).affectedKeys()) || (nuevo()[k] is number && nuevo()[k] > 0); }
     // Un usuario puede tener varios perfiles (lista perfiles); si no la tiene, vale perfil.
     function es(ps) { return staff() && misPerfiles().hasAny(ps); }
     function admin() { return es(['direccion']); }
@@ -30,17 +32,33 @@ service cloud.firestore {
     // Deudas leídas de los Excel de OneDrive: las ve quien ve Finanzas y las escribe Dirección o el robot.
     match /excel/{id} {
       allow read: if es(['direccion', 'ventas']);
-      allow write: if id == 'deudas' && (admin() || robot())
-        && request.resource.data.keys().hasOnly(['leido', 'deudas', 'annieHoja', 'por', 'escrito']);
+      allow write: if ((id == 'deudas' && request.resource.data.keys().hasOnly(['leido', 'deudas', 'annieHoja', 'por', 'escrito']))
+          || (id == 'avisos' && request.resource.data.keys().hasOnly(['leido', 'dudas', 'avisos', 'por', 'escrito'])))
+        && (admin() || robot());
+    }
+    // Registro de cada cambio que el robot trae de los Excel: Dirección lo ve y lo puede volver atrás.
+    match /excelcambios/{id} {
+      allow read: if admin();
+      allow create: if (admin() || robot()) && nuevo().keys().hasOnly(['ts', 'doc', 'campo', 'antes', 'ahora', 'origen', 'por']);
+      allow update: if admin() && soloCambia(['revertido', 'revertidoPor']);
+      allow delete: if admin();
     }
     match /config/{id} {
       allow read: if staff();
+      allow get: if id == 'general' && robot();
+      allow update: if id == 'general' && robot() && soloCambia(['fijosDia', 'fijosFunc']) && numOk('fijosDia') && numOk('fijosFunc');
       // Ventas (Mili) actualiza el estado de las tareas del plan de trabajo, nada más de config.
       allow write: if admin()
         || (id == 'plan' && es(['ventas']) && request.resource.data.keys().hasOnly(['tareas', 'actualizado', 'por']));
     }
     match /clientes/{id} {
       allow read: if verCam();
+      // El robot de Excel: lee de a un cliente, da de alta sin saldo ni precios especiales y solo cambia días, orden, camioneta, repartidor y dirección.
+      allow get: if robot();
+      allow create: if robot()
+        && nuevo().keys().hasOnly(['nombre', 'direccion', 'tipo', 'dias', 'camioneta', 'repartidor', 'orden', 'estado', 'lista', 'notas', 'pagoHabitual', 'preciosEsp', 'telefono', 'origen', 'creadoPor', 'creado'])
+        && nuevo().get('preciosEsp', {}).size() == 0;
+      allow update: if robot() && soloCambia(['dias', 'orden', 'camioneta', 'repartidor', 'direccion']);
       allow create: if es(['direccion', 'ventas']);
       allow delete: if admin();
       // Ventas no toca las marcas de cliente grande o protegido, y no da de baja (perdido)
@@ -56,6 +74,9 @@ service cloud.firestore {
     }
     match /productos/{id} {
       allow read: if staff();
+      allow get: if robot();
+      allow update: if robot() && soloCambia(['costo', 'p1', 'p2', 'p3', 'pMedio', 'pDep', 'pDep2', 'pDepPallet', 'pMedioDep', 'pMapleDep'])
+        && numOk('costo') && numOk('p1') && numOk('p2') && numOk('p3') && numOk('pMedio') && numOk('pDep') && numOk('pDep2') && numOk('pDepPallet') && numOk('pMedioDep') && numOk('pMapleDep');
       allow write: if es(['direccion', 'deposito']);
     }
     match /pedidos/{id} {
