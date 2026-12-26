@@ -179,6 +179,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .pc .pim.ico{font-size:52px;font-weight:400}
 #uBar{display:none}body.logged #uBar{display:flex}
 #nav a[hidden],.repBtn[hidden]{display:none}
+input.selBus{margin-bottom:6px}
 #xlsBtn[hidden],.dirOnly[hidden],#fxMis[hidden],#ajustes[hidden]{display:none!important}
 body.logged .brand small,body.rep .rOfi,body.logged .repBtn{display:none}
 #uBar{align-items:center;gap:10px;flex-wrap:wrap;background:var(--card,light-dark(#fff,#1c1c1c));border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-block-end:12px}
@@ -318,7 +319,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <div class="bar"><h2 style="flex:1 1 260px">Venta en el local</h2></div>
  <div id="lRes"></div>
  <form id="fL" class="desp" style="max-width:640px">
-  <label>Cliente<select id="lCli"></select></label>
+  <label>Cliente<input type="search" class="selBus" data-for="lCli" placeholder="Escribí parte del nombre para buscar" autocomplete="off"><select id="lCli"></select></label>
   <div id="lHuevos" style="display:grid;gap:8px"></div>
   <details id="lExtrasW"><summary>Extras</summary><div id="lExtras" style="display:grid;gap:8px"></div></details>
   <div class="seg" role="radiogroup" aria-label="Cómo pagó"><label><input type="radio" name="lMedio" value="efectivo" checked><span>Efectivo</span></label><label><input type="radio" name="lMedio" value="transferencia"><span>Transferencia</span></label><label id="lCtaW"><input type="radio" name="lMedio" value="cuenta"><span>A cuenta</span></label></div>
@@ -409,7 +410,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 <dialog id="dlgE"><form id="fE" method="dialog">
  <div class="dh"><div><div class="mut" id="eTit">Registrar visita</div><h2 id="eNom" class="cliname"></h2></div><button type="button" data-close>Cerrar</button></div>
  <div id="eInfo" class="mut"></div>
- <label id="eCliW">Cliente<select id="eCli"></select></label>
+ <label id="eCliW">Cliente<input type="search" class="selBus" data-for="eCli" placeholder="Escribí parte del nombre para buscar" autocomplete="off"><select id="eCli"></select></label>
  <div class="seg" role="radiogroup" aria-label="Qué pasó">
   <label><input type="radio" name="eTipo" id="eT1" value="entrega" checked><span>Entregué</span></label>
   <label><input type="radio" name="eTipo" id="eT2" value="cobro"><span>Solo cobré</span></label>
@@ -455,7 +456,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 
 <dialog id="dlgPd"><form id="fPd" method="dialog">
  <div class="dh"><h2 id="pdTit">Pedido</h2><button type="button" data-close>Cerrar</button></div>
- <label>Cliente<select id="pdCli"></select></label>
+ <label>Cliente<input type="search" class="selBus" data-for="pdCli" placeholder="Escribí parte del nombre para buscar" autocomplete="off"><select id="pdCli"></select></label>
  <div id="pdInfo" class="mut"></div>
  <div class="two"><label>Día de entrega<input id="pdFecha" type="date"></label><label>Camioneta<select id="pdCam"></select></label></div>
  <div id="pdHuevos" style="display:grid;gap:8px"></div>
@@ -1582,6 +1583,22 @@ document.addEventListener('change',e=>{const t=e.target,box=t.closest?.('.misBox
  else if(t.dataset?.mt){const d=misDoc(),h={...(d.hechos||{})},dia={...(h[f]||{})};if(t.checked)dia[t.dataset.mt]=Date.now();else delete dia[t.dataset.mt];h[f]=dia;
   const lim=addDays(f,-60);for(const k of Object.keys(h))if(k<lim)delete h[k];misSave({hechos:h})}});
 
+// Buscador para las listas de clientes: se escribe parte del nombre (sin importar mayúsculas ni acentos) y la lista
+// muestra solo los que coinciden; el primero queda elegido. Funciona aunque la app vuelva a armar la lista.
+function normB(t){return (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+document.querySelectorAll('input.selBus').forEach(inp=>{const sel=document.getElementById(inp.dataset.for);if(!sel)return;
+ const tomar=()=>{sel._all=[...sel.options].map(o=>[o.value,o.text])};
+ new MutationObserver(()=>{if(sel.innerHTML===sel._sig)return;tomar();if(inp.value.trim())filtrar(false)}).observe(sel,{childList:true});
+ function filtrar(avisar){if(!sel._all)tomar();const q=normB(inp.value.trim()),ant=sel.value,partes=q.split(/\s+/).filter(Boolean);
+  const l=q?sel._all.filter(([v,t])=>v&&partes.every(w=>normB(t).includes(w))):sel._all;
+  sel.innerHTML=l.length?l.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join(''):'<option value="">Ningún cliente coincide</option>';sel._sig=sel.innerHTML;
+  if(l.some(([v])=>v===ant))sel.value=ant;if(avisar&&sel.value!==ant)sel.dispatchEvent(new Event('change',{bubbles:true}))}
+ inp.addEventListener('input',()=>filtrar(true));
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sel.focus()}});
+ sel.addEventListener('focus',()=>{if(!sel._all)tomar()});});
+document.addEventListener('reset',e=>setTimeout(()=>e.target.querySelectorAll?.('input.selBus').forEach(i=>{i.value='';i.dispatchEvent(new Event('input'))}),0),true);
+// Al abrir de nuevo un formulario, el buscador arranca vacío.
+['dlgPd','dlgE'].forEach(id=>{const d=document.getElementById(id);if(d)d.addEventListener('close',()=>d.querySelectorAll('input.selBus').forEach(i=>{if(i.value){i.value='';i.dispatchEvent(new Event('input'))}}))});
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
 const SOLO_REP=()=>!!USER&&PFS(USER).length>0&&PFS(USER).every(p=>p==='reparto');
