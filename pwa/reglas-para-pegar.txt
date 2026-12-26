@@ -75,6 +75,7 @@ service cloud.firestore {
     match /productos/{id} {
       allow read: if staff();
       allow get: if robot();
+      allow create: if robot() && nuevo().keys().hasOnly(['nombre', 'cat', 'unidad', 'estado', 'precioPorCant', 'origen', 'creadoPor', 'creado']);
       allow update: if robot() && soloCambia(['costo', 'p1', 'p2', 'p3', 'pMedio', 'pDep', 'pDep2', 'pDepPallet', 'pMedioDep', 'pMapleDep'])
         && numOk('costo') && numOk('p1') && numOk('p2') && numOk('p3') && numOk('pMedio') && numOk('pDep') && numOk('pDep2') && numOk('pDepPallet') && numOk('pMedioDep') && numOk('pMapleDep');
       allow write: if es(['direccion', 'deposito']);

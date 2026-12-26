@@ -4,7 +4,7 @@
 Entra con el usuario "robot" (perfil Robot de Excel). El PIN se lee de LC_ROBOT_PIN.
 Por cada cambio: lee el valor actual en la app; si ya es igual, no hace nada. Si cambia,
 escribe el campo y, en el mismo commit, un registro en excelcambios {ts, doc, campo, antes, ahora, origen}.
-Los clientes nuevos se crean solo si el id no existe (sin saldo ni precios especiales).
+Primero crea los productos nuevos y los clientes nuevos se crean después, en los dos casos solo si el id no existe (sin saldo ni precios especiales).
 Al final guarda las dudas y avisos en excel/avisos. Si algo falla, sale con código 1.
 
 Uso:  LC_ROBOT_PIN=...... python3 robot_excel.py ruta/cambios-app.json [--probar]
@@ -96,6 +96,23 @@ def main():
     hechos = iguales = altas = ya = 0
     fallas = []
     cache = {}
+    prodNuevos = 0
+    for n in datos.get('productosNuevos', []):
+        path = f'productos/{n["id"]}'
+        try:
+            if leer(path, tok) is not None:
+                continue
+            d = {k: v for k, v in n['datos'].items() if k in ('nombre', 'cat', 'unidad', 'estado', 'precioPorCant')}
+            d.update({'origen': n.get('origen', ''), 'creadoPor': USER, 'creado': int(time.time() * 1000)})
+            if not probar:
+                commit([{'update': {'name': f'{NOMBRE}/{path}', 'fields': {k: valor(v) for k, v in d.items()}},
+                         'currentDocument': {'exists': False}},
+                        registro(path, '__nuevo', None, {'nombre': d.get('nombre', '')}, n.get('origen'))], tok)
+            cache[path] = dict(d)
+            prodNuevos += 1
+            print(f'  alta {path} ({d.get("nombre", "")})')
+        except Falla as e:
+            fallas.append(f'{path} alta: {e}')
     for c in datos.get('cambios', []):
         path, campo, nuevo = c['doc'], c['campo'], c['valor']
         try:
@@ -144,7 +161,7 @@ def main():
             commit([{'update': {'name': f'{NOMBRE}/excel/avisos', 'fields': {k: valor(v) for k, v in av.items()}}}], tok)
     except Falla as e:
         fallas.append(f'excel/avisos: {e}')
-    print(f'{"PRUEBA, no se escribió nada. " if probar else ""}Cambiados {hechos}, ya iguales {iguales}, clientes nuevos {altas}, ya existían {ya}, fallas {len(fallas)}.')
+    print(f'{"PRUEBA, no se escribió nada. " if probar else ""}Productos nuevos {prodNuevos}, cambiados {hechos}, ya iguales {iguales}, clientes nuevos {altas}, ya existían {ya}, fallas {len(fallas)}.')
     for f in fallas:
         print('FALLA', f)
     sys.exit(1 if fallas else 0)
