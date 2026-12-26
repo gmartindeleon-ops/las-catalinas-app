@@ -11,7 +11,7 @@ Uso:  LC_ROBOT_PIN=...... python3 robot_excel.py ruta/cambios-app.json [--probar
 --probar muestra lo que haría sin escribir nada.
 """
 import json, os, sys, re, time, secrets
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from robot_deudas import PROJECT, API_KEY, USER, AUTH_EMU, FS_EMU, valor  # noqa: E402
 import urllib.request, urllib.error
@@ -71,6 +71,11 @@ def commit(writes, token):
         raise Falla(f'({code}) {r.get("error", "")[:200]}')
 
 
+def hoy_ar():
+    # Fecha de hoy en hora argentina (UTC-3, sin horario de verano).
+    return (datetime.now(timezone.utc) - timedelta(hours=3)).strftime('%Y-%m-%d')
+
+
 def registro(path, campo, antes, ahora, origen):
     rid = f'{int(time.time() * 1000)}-{re.sub("[^a-z0-9]+", "-", (path + "-" + campo).lower())[:60]}-{secrets.token_hex(3)}'
     d = {'ts': int(time.time() * 1000), 'doc': path, 'campo': campo, 'antes': antes, 'ahora': ahora, 'origen': origen or '', 'por': USER}
@@ -103,7 +108,7 @@ def main():
             if leer(path, tok) is not None:
                 continue
             d = {k: v for k, v in n['datos'].items() if k in ('nombre', 'cat', 'unidad', 'estado', 'precioPorCant')}
-            d.update({'origen': n.get('origen', ''), 'creadoPor': USER, 'creado': int(time.time() * 1000)})
+            d.update({'origen': n.get('origen', ''), 'creadoPor': USER, 'creado': hoy_ar()})
             if not probar:
                 commit([{'update': {'name': f'{NOMBRE}/{path}', 'fields': {k: valor(v) for k, v in d.items()}},
                          'currentDocument': {'exists': False}},
@@ -145,7 +150,7 @@ def main():
                 d.pop('preciosEsp')
             d['origen'] = n.get('origen', '')
             d['creadoPor'] = USER
-            d['creado'] = int(time.time() * 1000)
+            d['creado'] = hoy_ar()  # la app usa la fecha de alta como texto AAAA-MM-DD
             if not probar:
                 commit([{'update': {'name': f'{NOMBRE}/{path}', 'fields': {k: valor(v) for k, v in d.items()}},
                          'currentDocument': {'exists': False}},
