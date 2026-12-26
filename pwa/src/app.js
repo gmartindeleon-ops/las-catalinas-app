@@ -71,7 +71,7 @@ onAuthStateChanged(auth,async u=>{
 window.LC_AUTH={salir:async()=>{try{localStorage.removeItem('lc_user')}catch(e){}await signOut(auth)}};
 
 /* ---------- usuarios (solo dirección, dentro de Ajustes) ---------- */
-const PERFILES=[['direccion','Dirección'],['ventas','Toma de pedidos y local'],['carga','Armado de carga'],['deposito','Depósito y despacho'],['reparto','Reparto']];
+const PERFILES=[['direccion','Dirección'],['ventas','Toma de pedidos y local'],['carga','Armado de carga'],['deposito','Depósito y despacho'],['reparto','Reparto'],['robot','Robot de Excel (solo escribe las deudas del Excel)']];
 const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function renderUsuarios(){const box=$('#pwaUsers');if(!box||window.LC_PERFIL?.perfil!=='direccion'){if(box)box.innerHTML='';return}
  let l=[];try{l=(await getDocs(collection(fs,'usuarios'))).docs.map(d=>({uid:d.id,...d.data()}))}catch(x){box.textContent='No se pudieron leer los usuarios.';return}

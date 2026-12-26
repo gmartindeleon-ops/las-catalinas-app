@@ -276,6 +276,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <div class="box"><h3>Deudas por cliente, en orden de prioridad</h3>
   <p class="mut" style="margin-top:-6px" id="fiAyuda"></p>
   <div class="scroll"><table class="stack" id="fiTabla"></table></div></div>
+ <div class="box" id="fiExcel"></div>
  <div id="fiDir"></div>
 </section>
 
@@ -548,7 +549,7 @@ const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alert
 /* ---------- navegación ---------- */
 const VIEWS=['inicio','procesos','panel','finanzas','pedidos','carga','reparto','local','caja','clientes','productos'];
 let REP=null,USER=null;
-const PERF={direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
+const PERF={robot:{t:'Robot de Excel',v:[]},direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
 const perfKey=t=>{const n=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return n.startsWith('dir')?'direccion':n.startsWith('ven')||n.startsWith('ped')||n.startsWith('tom')?'ventas':n.startsWith('car')||n.startsWith('arm')?'carga':n.startsWith('dep')||n.startsWith('alm')?'deposito':'reparto'};
 const REPS=()=>Array.isArray(S.cfg.repartidores)?S.cfg.repartidores:[];
 const USERS=()=>Array.isArray(S.cfg.usuarios)?S.cfg.usuarios:REPS().map(r=>({...r,perfil:'reparto'}));
@@ -1400,7 +1401,7 @@ function deudores(){if(!SEMT)return [];const sal=saldos(),h=hoy(),d60=addDays(h,
   r.push({c,s,reit,up,dsp,auto,sem:SEMT[c.semaforo]?c.semaforo:auto})}
  return r.sort((a,b)=>SEMR[a.sem]-SEMR[b.sem]||b.s-a.s)}
 function keepInputs(root){const v={};root&&root.querySelectorAll('input[data-keep]').forEach(i=>{if(i.value)v[i.dataset.keep]=i.value});const fa=document.activeElement?.dataset?.keep;return ()=>{for(const [k,x] of Object.entries(v)){const i=root.querySelector(`input[data-keep="${CSS.escape(k)}"]`);if(i)i.value=x}if(fa){const i=root.querySelector(`input[data-keep="${CSS.escape(fa)}"]`);if(i){i.focus();i.setSelectionRange?.(i.value.length,i.value.length)}}}}
-function renderFinanzas(){const tb=$('#fiTabla');if(!tb||!SEMT)return;
+function renderFinanzas(){if(typeof cargarExcelDeudas==='function')cargarExcelDeudas();const tb=$('#fiTabla');if(!tb||!SEMT)return;
  const f=CFGF(),fil=$('#fiFil').value,q=$('#fiBus').value.trim().toLowerCase(),h=hoy(),d7=addDays(h,-6);
  const all=deudores(),cnt=k=>all.filter(r=>r.sem===k).length,tot=all.reduce((s,r)=>s+r.s,0);
  const m7=S.mov.filter(x=>x.fecha>=d7&&x.fecha<=h),cob7=m7.reduce((s,x)=>s+(+x.cobrado||0),0),ac7=m7.filter(x=>x.tipo==='entrega').reduce((s,x)=>s+Math.max(0,(+x.total||0)-(+x.cobrado||0)),0);
@@ -1426,6 +1427,23 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.dn
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.semc!=null&&t.dataset.semc)db.doc('clientes/'+t.dataset.semc).update({semaforo:t.value||null}).catch(err=>note(errTxt(err)));else if(t.id==='fiFil')renderFinanzas()});
 document.addEventListener('input',e=>{if(e.target.id==='fiBus')renderFinanzas()});
 // Ventas adicionales de reventa: producto comprado y vendido aparte. Importes sin IVA. No tocan la caja.
+// Deudas leídas de los Excel de OneDrive (las escribe el robot). Solo se muestran: no se suman a los saldos de la app.
+var XLS=null,XLSts=0;
+function cargarExcelDeudas(){if(typeof db==='undefined'||!db)return;if(Date.now()-XLSts<60000){renderExcelDeudas();return}XLSts=Date.now();
+ db.doc('excel/deudas').get().then(s=>{XLS=s.exists?s.data():{vacio:1};renderExcelDeudas()}).catch(()=>{XLS={error:1};renderExcelDeudas()})}
+var GRUPOS_XLS={activos:'Clientes activos',reparto:'Reparto',remes:'Remes',otros:'Otros',grandes:'Grandes deudas'};
+function renderExcelDeudas(){const el=$('#fiExcel');if(!el)return;
+ const t='<h3>Deuda según el Excel de OneDrive</h3>';
+ if(!XLS){el.innerHTML=t+'<p class="mut">Leyendo…</p>';return}
+ if(XLS.error){el.innerHTML=t+'<p class="mut">No se pudo leer la deuda del Excel.</p>';return}
+ if(XLS.vacio||!XLS.deudas){el.innerHTML=t+'<p class="mut">Todavía no se leyó ningún Excel.</p>';return}
+ const sal=saldos(),porSlug={};for(const c of S.cli){const k=slug(c.nombre);(porSlug[k]=porSlug[k]||[]).push(c)}
+ const g={};for(const [k,v] of Object.entries(XLS.deudas)){const i=k.indexOf('|'),gr=i>0?k.slice(0,i):'otros',n=i>0?k.slice(i+1):k;(g[gr]=g[gr]||[]).push({n,v:+v||0})}
+ const lei=XLS.leido?new Date(XLS.leido):null,orden=Object.keys(GRUPOS_XLS).filter(k=>g[k]).concat(Object.keys(g).filter(k=>!GRUPOS_XLS[k]));
+ el.innerHTML=t+`<p class="mut" style="margin-top:-6px">Leído ${lei?esc(lei.toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})):'sin fecha'}. Es lo que dicen las planillas, aparte de la app: no se suma a los saldos ni a los semáforos. Donde el nombre coincide con un cliente de la app, se muestra la diferencia.</p>
+ <div class="kpis">${orden.map(k=>`<div class="kpi"><b>${money(g[k].reduce((a,x)=>a+x.v,0))}</b><span>${esc(GRUPOS_XLS[k]||k)} (${g[k].length})</span></div>`).join('')}${XLS.annieHoja?`<div class="kpi"><b>${money(XLS.annieHoja)}</b><span>Hoja propia de Annie</span></div>`:''}</div>
+ ${orden.map(k=>`<details${k==='activos'||k==='reparto'?' open':''}><summary><b>${esc(GRUPOS_XLS[k]||k)}</b></summary><div class="scroll"><table class="stack"><thead><tr><th>Nombre en el Excel</th><th>Excel</th><th>Cliente en la app</th><th>Saldo en la app</th><th>Diferencia</th></tr></thead><tbody>${g[k].sort((a,b)=>b.v-a.v).map(x=>{const cs=porSlug[slug(x.n)]||[],sa=cs.reduce((a,c)=>a+(sal[c.id]||0),0),d=x.v-sa;
+  return `<tr><td data-l="Excel">${esc(x.n)}</td><td data-l="Excel"><b>${x.v?money(x.v):'vacío'}</b></td><td data-l="App">${cs.length?esc(cs.map(c=>c.nombre).join(' + ')):'<span class="mut">sin coincidencia</span>'}</td><td data-l="Saldo app">${cs.length?money(sa):'—'}</td><td data-l="Diferencia" class="${cs.length&&Math.abs(d)>=1?'red':'mut'}">${cs.length?(Math.abs(d)<1?'igual':money(d)):'—'}</td></tr>`}).join('')}</tbody></table></div></details>`).join('')}`}
 function reventasHTML(){const h=hoy(),l=S.mov.filter(x=>x.tipo==='reventa'&&x.fecha>=addDays(h,-30)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
  return `<h3>Ventas adicionales de reventa</h3><p class="mut" style="margin-top:-6px">Cosas que se compran y se venden aparte (por ejemplo, pistolitas de agua). Cargá los importes sin IVA, porque ya está descontado. Suman a la venta y a la ganancia del día y a las dos metas, pero no a la caja ni a la deuda de clientes.</p>
  <form id="fRv" class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end"><label>Día<input id="rvF" data-keep="rvF" type="date" value="${h}" required></label><label style="flex:2;min-width:160px">Producto<input id="rvP" data-keep="rvP" required placeholder="Pistolitas de agua"></label><label>Cantidad<input id="rvC" data-keep="rvC" type="number" min="0" step="any" required style="width:90px"></label><label>Costo por unidad<input id="rvCo" data-keep="rvCo" type="number" min="0" required style="width:120px"></label><label>Precio de venta por unidad<input id="rvPr" data-keep="rvPr" type="number" min="0" required style="width:120px"></label><label style="flex:1;min-width:140px">Nota (opcional)<input id="rvN" data-keep="rvN" placeholder="A quién, cómo pagó"></label><button class="btn">Agregar</button></form><p id="rvMsg" class="mut"></p>

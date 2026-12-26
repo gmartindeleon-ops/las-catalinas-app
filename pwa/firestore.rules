@@ -6,9 +6,13 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     function perfilDoc() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
     function me() { return get(perfilDoc()).data; }
-    function staff() { return signed() && exists(perfilDoc()) && me().get('activo', true) == true; }
+    function activo() { return signed() && exists(perfilDoc()) && me().get('activo', true) == true; }
+    function misPerfiles() { return me().get('perfiles', [me().perfil]); }
+    // El robot de Excel solo escribe excel/deudas: no cuenta como personal.
+    function robot() { return activo() && misPerfiles().hasAny(['robot']); }
+    function staff() { return activo() && !misPerfiles().hasAny(['robot']); }
     // Un usuario puede tener varios perfiles (lista perfiles); si no la tiene, vale perfil.
-    function es(ps) { return staff() && me().get('perfiles', [me().perfil]).hasAny(ps); }
+    function es(ps) { return staff() && misPerfiles().hasAny(ps); }
     function admin() { return es(['direccion']); }
     function soloCambia(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function nuevo() { return request.resource.data; }
@@ -22,6 +26,12 @@ service cloud.firestore {
       // El alta inicial de dirección (gdl) ya se hizo el 22/12: desde ahora solo dirección crea usuarios.
       allow create: if admin();
       allow update, delete: if admin();
+    }
+    // Deudas leídas de los Excel de OneDrive: las ve quien ve Finanzas y las escribe Dirección o el robot.
+    match /excel/{id} {
+      allow read: if es(['direccion', 'ventas']);
+      allow write: if id == 'deudas' && (admin() || robot())
+        && request.resource.data.keys().hasOnly(['leido', 'deudas', 'annieHoja', 'por', 'escrito']);
     }
     match /config/{id} {
       allow read: if staff();
