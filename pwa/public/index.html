@@ -159,6 +159,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .sem.rojo{background:#e5484d}.sem.amarillo{background:#f5c400}.sem.verde{background:#30a46c}
 .misL{list-style:none;padding:0;margin:0;display:grid;gap:6px}.misL li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .misL li.ok{opacity:.6}.misL li.ok span.tt{text-decoration:line-through}.misL .tt{flex:1 1 200px;font-weight:600}.misL button{padding:4px 10px;min-height:0}
+.agTop{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.agTop h3{margin:0}.agBt{display:flex;gap:6px;flex-wrap:wrap}
+.agG{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start}
+.agDia{background:var(--card);border-radius:12px;padding:12px;border-top:6px solid var(--line)}.agDia h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}.agDia h4 span{padding:3px 10px;border-radius:20px;color:#14171c}
+.agR{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}.agR.ok label{opacity:.6}.agR.ok b{text-decoration:line-through}
+.agR small{display:block;font-weight:400;color:var(--mut);font-size:13px}.agHr{font-weight:800}.agHr small.agP{font-size:11px;font-style:italic}.agR label{display:flex;gap:8px;align-items:flex-start;margin:0}.agR input[type=checkbox]{flex:none;margin-top:3px}.agR button{padding:2px 9px;min-height:0}
+.agForm{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.agH{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
 .inSem{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}@media(max-width:900px){.inSem{grid-template-columns:1fr}}
 .r-mili{background:#ffd56b}.r-dep{background:#9ec5ff}.r-cho{background:#9fe3bf}.r-adm{background:#e5c1ff}
 .rc{font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;width:max-content}
@@ -932,7 +938,8 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
  const cn=x=>num(x,1).replace(/,0$/,'');let k='',g='',x='';
  if(pf==='direccion'){const loc=S.mov.filter(x=>x.fecha===h&&esLocal(x)).reduce((s,x)=>s+(+x.total||0),0);
   k=K(money(vHoy),'Vendido hoy (reparto y local)','hl')+K(money(loc),'Vendido hoy en el local')+K(money(v7),'Vendido últimos 7 días')+K(atend+' de '+CFG().meta,'Clientes atendidos hoy (meta)')+K(money(cobH),'Cobrado hoy')+K(money(deuda),'Deuda en la calle',deuda?'bad':'')+K(sp,'Clientes sin pedir hace más de '+lim+' días',sp?'bad':'');
-  g=B('Panel completo','data-go="#panel"','pri')+B('Pedidos','data-go="#pedidos"')+B('Carga y despacho','data-go="#carga"')+B('Reparto','data-go="#reparto"')+B('Venta en el local','data-go="#local"')+B('Cierre de caja','data-go="#caja"')+B('Clientes','data-go="#clientes"')+B('Productos y stock','data-go="#productos"')}
+  g=B('Panel completo','data-go="#panel"','pri')+B('Pedidos','data-go="#pedidos"')+B('Carga y despacho','data-go="#carga"')+B('Reparto','data-go="#reparto"')+B('Venta en el local','data-go="#local"')+B('Cierre de caja','data-go="#caja"')+B('Clientes','data-go="#clientes"')+B('Productos y stock','data-go="#productos"');
+  x='<div class="box" id="inAg" style="margin:22px 0" hidden></div>'}
  else if(pf==='ventas'){const ph=ped(h),pm=ped(m1),pros=S.cli.filter(c=>c.estado==='prospecto').length;
   k=K(ph.length,'Pedidos para hoy · '+cn(caj(ph))+' cajones','hl')+K(pm.length,'Pedidos para mañana · '+cn(caj(pm))+' cajones')+K(money(v7),'Vendido últimos 7 días')+K(activos().length,'Clientes activos')+K(sp,'Sin pedir hace más de '+lim+' días',sp?'bad':'')+K(pros,'Prospectos');
   g=B('+ Cargar pedido','data-act="pd"','pri')+B('Venta en el local','data-go="#local"','pri')+B('Ver pedidos','data-go="#pedidos"')+B('+ Cliente nuevo','data-act="cli"')+B('Clientes','data-go="#clientes"');
@@ -952,9 +959,11 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
   k=K(cn(caj(ph)),'Cajones a preparar hoy','hl')+K(dsp+' de '+cams.length,'Camionetas despachadas')+K(money(loc),'Vendido hoy en el local')+K(cn(caj(pm)),'Cajones para mañana')+K(bajo.length,'Productos bajo el mínimo',bajo.length?'bad':'')+K(ing,'Ingresos de mercadería hoy');
   g=B('Carga y despacho','data-go="#carga"','pri')+B('Venta en el local','data-go="#local"','pri')+B('Productos y stock','data-go="#productos"')+B('+ Ingreso de mercadería','data-act="stk"')+B('Pedidos','data-go="#pedidos"')+B('Procesos del día','data-go="#procesos"');
   x=Object.keys(porCam).length?`<h3 style="margin:0 0 6px">Carga de hoy por camioneta</h3><div class="chips">${Object.entries(porCam).map(([c,n])=>`<span><b>${esc(c)}</b>: ${cn(n)} cajones</span>`).join('')}</div>`:''}
- const mia=pf==='ventas'&&typeof renderMis==='function';
+ const mia=pf==='ventas'&&typeof renderMis==='function',agV=pf==='direccion'?$('#inAg'):null;
  el.innerHTML=`<h2 style="margin:0 0 12px">${esc(fmtD(h))} · circuito del día</h2>${circuito()}<div class="kpis">${k}</div><div class="go">${g}</div>${x}`;
- if(mia)renderMis(h,$('#inMis'))}
+ if(mia)renderMis(h,$('#inMis'));
+ // La agenda abierta se conserva al redibujar, para no perder lo que se está escribiendo.
+ if(pf==='direccion'&&typeof renderAgenda==='function'){if(agV&&agEdit!==null)$('#inAg').replaceWith(agV);renderAgenda()}}
 let rAll=[];
 async function moverParada(id,d){const l=[...rAll],i=l.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
  try{for(let k=0;k<l.length;k++)if(l[k].orden!==k+1)await db.doc('clientes/'+l[k].id).update({orden:k+1})}catch(err){note(errTxt(err))}}
@@ -1582,6 +1591,42 @@ document.addEventListener('change',e=>{const t=e.target,box=t.closest?.('.misBox
  if(t.classList.contains('misSel')){misSel=t.value;misEdit=null;renderMis(f,box)}
  else if(t.dataset?.mt){const d=misDoc(),h={...(d.hechos||{})},dia={...(h[f]||{})};if(t.checked)dia[t.dataset.mt]=Date.now();else delete dia[t.dataset.mt];h[f]=dia;
   const lim=addDays(f,-60);for(const k of Object.keys(h))if(k<lim)delete h[k];misSave({hechos:h})}});
+
+/* ---------- agenda de la semana, por hora (Inicio de Dirección) ---------- */
+// Un documento por persona y semana: checklist/agenda-<nombre>-<lunes> {tipo:'agenda', duenio, lunes, items:[{id,f,h,hf,t,d,prop}], hechos:{id:ts}}.
+// f vacío = sin día asignado; prop = el horario es una propuesta y todavía nadie lo confirmó.
+var agSel=null,agEdit=null,agErr='';
+function agendas(){return S.chk.filter(c=>c.tipo==='agenda'&&c.lunes).sort((a,b)=>a.lunes.localeCompare(b.lunes)||(a.duenio||'').localeCompare(b.duenio||''))}
+// Se abre la semana actual; si no tiene agenda, la próxima que haya; si no, la última.
+function agDoc(){const l=agendas(),w=lunes(hoy());return l.find(x=>x.id===agSel)||l.find(x=>x.lunes===w)||l.find(x=>x.lunes>w)||l[l.length-1]}
+async function agSave(ch){const d=agDoc();if(!d)return;const {id,...rest}=d;try{await db.doc('checklist/'+id).set({...rest,...ch});return true}catch(err){note(errTxt(err));return false}}
+function agFormHTML(x,d){const v=x||{f:hoy()>=d.lunes&&hoy()<=addDays(d.lunes,5)?hoy():d.lunes};
+ return `<div class="agForm"><label>Qué hay que hacer<input data-keep="agT" class="agT" value="${esc(v.t||'')}"></label><label>Detalle<input data-keep="agD" class="agD" value="${esc(v.d||'')}"></label>
+ <div class="agH"><label>Día<select class="agF"><option value="">Sin día</option>${[0,1,2,3,4,5].map(i=>addDays(d.lunes,i)).map(f=>`<option value="${f}"${f===v.f?' selected':''}>${esc(fmtD(f))}</option>`).join('')}</select></label><label>Desde<input type="time" class="agA" value="${esc(v.h||'')}"></label><label>Hasta<input type="time" class="agB" value="${esc(v.hf||'')}"></label></div>
+ <p class="red" style="margin:0" role="alert">${esc(agErr)}</p><div class="agBt"><button type="button" class="pri" data-ags="${esc(x?x.id:'')}">Guardar</button><button type="button" data-agc="1">Cancelar</button>${x?`<button type="button" class="danger" data-agx="${esc(x.id)}">Borrar</button>`:''}</div></div>`}
+function renderAgenda(){const el=$('#inAg');if(!el)return;const l=agendas(),d=agDoc();if(!d){el.hidden=true;el.innerHTML='';return}
+ if(agEdit!==null&&el.dataset.ed===d.id+'|'+agEdit&&el.querySelector('.agForm'))return; // no redibujar mientras se escribe
+ el.hidden=false;el.dataset.ed=d.id+'|'+agEdit;
+ const h=hoy(),it=d.items||[],hd=d.hechos||{},i=l.indexOf(d),n=it.filter(x=>hd[x.id]).length,hc=x=>x.replace(/^0/,''),col=['#ffd56b','#9ec5ff','#9fe3bf','#e5c1ff','#ffb4a8','#b8e0ff'],nom=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+ const fila=x=>agEdit===x.id?agFormHTML(x,d):`<div class="agR ${hd[x.id]?'ok':''}"><div class="agHr">${x.h?esc(hc(x.h))+(x.hf?`<small>a ${esc(hc(x.hf))}</small>`:''):'—'}${x.h&&x.prop?'<small class="agP">propuesta</small>':''}</div><label><input type="checkbox" data-agk="${esc(x.id)}" ${hd[x.id]?'checked':''}><span><b>${esc(x.t)}</b>${x.d?`<small>${esc(x.d)}</small>`:''}</span></label><button type="button" data-age="${esc(x.id)}" aria-label="Editar ${esc(x.t)}">✎</button></div>`;
+ const dia=(f,t,c)=>{const xs=it.filter(x=>(x.f||'')===f).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99'));if(!f&&!xs.length)return '';
+  return `<section class="agDia" style="border-top-color:${c}${f===h?';outline:2px solid #f5b400':''}"><h4><span style="background:${c}">${esc(t)}${f===h?' · hoy':''}</span><small class="mut">${xs.filter(x=>hd[x.id]).length} de ${xs.length}</small></h4>${xs.map(fila).join('')||'<p class="mut">Sin tareas.</p>'}</section>`};
+ const prop=it.filter(x=>x.h&&x.prop).length;
+ el.innerHTML=`<div class="agTop"><h3>Semana de ${esc(d.duenio||'')} · ${esc(fmtD(d.lunes))} al ${esc(fmtD(addDays(d.lunes,5)))}</h3><span class="chip ${n===it.length&&n?'':'warn'}">${n} de ${it.length} hechas</span>${l.length>1?`<span class="agBt"><button type="button" data-agn="${i>0?esc(l[i-1].id):''}" ${i>0?'':'disabled'} aria-label="Agenda anterior">←</button><button type="button" data-agn="${i<l.length-1?esc(l[i+1].id):''}" ${i<l.length-1?'':'disabled'} aria-label="Agenda siguiente">→</button></span>`:''}</div>
+ <p class="mut">Tildá lo hecho y tocá ✎ para cambiar día, hora o detalle.${prop?` Los ${prop} horarios que dicen "propuesta" quedan confirmados al guardarlos.`:''}</p>
+ <div class="agG">${[0,1,2,3,4,5].map(k=>{const f=addDays(d.lunes,k);return dia(f,nom[k]+' '+dOf(f).getDate(),col[k])}).join('')}${dia('','Sin día asignado','#d5d8de')}</div>
+ <div style="margin-top:12px">${agEdit===''?agFormHTML(null,d):'<button type="button" class="pri" data-age="">+ Agregar a la semana</button>'}</div>`}
+document.addEventListener('click',async e=>{const t=e.target,el=t.closest?.('#inAg');if(!el)return;const d=agDoc();if(!d)return;const it=d.items||[],k=t.dataset;
+ const abrir=v=>{agEdit=v;agErr='';el.dataset.ed='';renderAgenda()};
+ if(k.agn){agSel=k.agn;abrir(null)}
+ else if('age' in k){abrir(k.age);el.querySelector('.agT')?.focus()}
+ else if(k.agc)abrir(null);
+ else if(k.agx){if(t.textContent!=='¿Seguro?'){t.textContent='¿Seguro?';return}const hs={...(d.hechos||{})};delete hs[k.agx];if(await agSave({items:it.filter(x=>x.id!==k.agx),hechos:hs}))abrir(null)}
+ else if('ags' in k){const v=c=>el.querySelector(c).value.trim(),n={t:v('.agT'),d:v('.agD'),f:v('.agF'),h:v('.agA'),hf:v('.agB'),prop:false};
+  const err=!n.t?'Escribí qué hay que hacer.':n.hf&&!n.h?'Falta la hora de inicio.':n.hf&&n.hf<=n.h?'La hora de fin tiene que ser posterior a la de inicio.':'';
+  if(err){agErr=err;el.querySelector('.agForm [role=alert]').textContent=err;return}
+  t.disabled=true;if(await agSave({items:k.ags?it.map(x=>x.id===k.ags?{...x,...n}:x):[...it,{id:'a'+Date.now().toString(36),...n}]}))abrir(null);else t.disabled=false}});
+document.addEventListener('change',e=>{const id=e.target.dataset?.agk;if(!id||!e.target.closest('#inAg'))return;const hs={...(agDoc()?.hechos||{})};if(e.target.checked)hs[id]=Date.now();else delete hs[id];agSave({hechos:hs})});
 
 // Buscador para las listas de clientes: se escribe parte del nombre (sin importar mayúsculas ni acentos) y la lista
 // muestra solo los que coinciden; el primero queda elegido. Funciona aunque la app vuelva a armar la lista.
