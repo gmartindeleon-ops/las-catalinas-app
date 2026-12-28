@@ -341,6 +341,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 <section data-v="reparto">
  <div id="repCarga"></div>
  <div id="repKeys"></div>
+ <div id="repMov"></div>
  <div class="bar">
   <label style="flex:1 1 150px">Día<input type="date" id="rFecha"></label>
   <label style="flex:1 1 150px" class="rOfi">Camioneta<select id="rCam"></select></label>
@@ -787,6 +788,11 @@ const PASOS=[
  {id:'factura',h:'Fin del día',r:'mili',t:'Facturación del día'},
  {id:'revision',h:'Fin del día',r:'adm',t:'Revisar venta, margen, cobranza y pagos de mañana',a:'#panel',auto:f=>{const e=S.mov.filter(x=>x.fecha===f&&x.tipo==='entrega');return ['Vendido '+money(e.reduce((s,x)=>s+(+x.total||0),0)),null]}},
 ];
+// Tareas móviles: tienen un día fijo, y si no se hacen ese día pasan solas al día siguiente hasta que se tilden.
+var MOVILES=[{id:'lavar-camioneta',t:'Lavar la camioneta',r:'cho',dia:1,h:'Al volver'}];
+var DIASN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function movDue(m,f){const back=(dOf(f).getDay()-m.dia+7)%7;return addDays(f,-back)}
+function movilesDe(f){return MOVILES.map(m=>{const due=movDue(m,f),rec=chkDoc('sem-'+lunes(due))?.done?.[m.id];return {...m,due,rec}}).filter(m=>m.rec?(m.rec.fecha||m.due)===f:f>=m.due)}
 const SEMANA=[
  {id:'comercial',t:'Lunes y viernes: salida comercial a zonas nuevas (San Justo, Bella Vista)',r:'cho',auto:w=>{const n=S.cli.filter(c=>c.creado>=w&&c.estado==='prospecto').length;return n+' prospectos cargados esta semana'}},
  {id:'pagos',t:'Cruzar pagos a proveedores con lo cobrado en la semana',r:'adm',auto:w=>'Cobrado esta semana: '+money(S.mov.filter(x=>x.fecha>=w).reduce((s,x)=>s+(+x.cobrado||0),0))},
@@ -799,6 +805,8 @@ const lunes=f=>{const d=dOf(f),k=(d.getDay()+6)%7;return addDays(f,-k)};
 const chkDoc=id=>S.chk.find(c=>c.id===id);
 async function tick(docId,key,val){const cur=chkDoc(docId),done={...(cur?.done||{})};if(val)done[key]={ts:Date.now()};else delete done[key];
  try{await db.doc('checklist/'+docId).set({done,tipo:docId.startsWith('sem-')?'semana':'dia'})}catch(err){note(errTxt(err))}}
+async function tickMov(due,key,val,f){const id='sem-'+lunes(due),cur=chkDoc(id),done={...(cur?.done||{})};if(val)done[key]={ts:Date.now(),fecha:f,por:USER?.nombre||''};else delete done[key];
+ try{await db.doc('checklist/'+id).set({done,tipo:'semana'})}catch(err){note(errTxt(err))}}
 function renderProcesos(){{const e=$('#fxEstac');if(e)try{e.innerHTML=estacionalidadHTML()}catch(err){e.textContent=''}}
  const f=$('#fxFecha').value||hoy(),done=chkDoc(f)?.done||{},w=lunes(f),wd=chkDoc('sem-'+w)?.done||{};
  const ped=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'),man=S.ped.filter(p=>p.fecha===addDays(f,1)&&p.estado!=='cancelado');
@@ -808,7 +816,8 @@ function renderProcesos(){{const e=$('#fxEstac');if(e)try{e.innerHTML=estacional
  const hechos=PASOS.filter(p=>done[p.id]).length;
  $('#fxRes').innerHTML=`<div class="kpi hl"><b>${hechos} de ${PASOS.length}</b><span>Pasos del día cumplidos · ${esc(fmtD(f))}</span></div><div class="kpi"><b>${SEMANA.filter(x=>wd[x.id]).length} de ${SEMANA.length}</b><span>Tareas de la semana</span></div><div class="kpi ${sinPedir().length?'bad':''}"><b>${sinPedir().length}</b><span>Clientes sin pedir hace más de ${CFG().alertaDias} días</span></div>`;
  const step=p=>{const [txt,ok]=p.auto?p.auto(f):['',null],ln=LANES.find(l=>l[0]===p.r);return `<div class="step ${done[p.id]?'ok':''}"><span class="rc ${ln[2]}">${esc(ln[1])}</span><label><input type="checkbox" data-step="${p.id}" ${done[p.id]?'checked':''}>${esc(p.t)}</label>${txt?`<span class="st ${ok===true?'okc':ok===false?'red':'mut'}">${esc(txt)}</span>`:''}${p.a?`<a href="${p.a}">Abrir en la app</a>`:''}</div>`};
- $('#fxLanes').innerHTML='<div class="lane-h"></div>'+LANES.map(([,t,c])=>`<div class="lh lane-h ${c}">${esc(t)}</div>`).join('')+HORAS.map(h=>{const ps=PASOS.filter(p=>p.h===h);return `<div class="lt">${h}</div>`+LANES.map(([r])=>`<div class="lc">${ps.filter(p=>p.r===r).map(step).join('')}</div>`).join('')}).join('');
+ const movs=movilesDe(f),stepM=m=>{const ln=LANES.find(l=>l[0]===m.r),atr=!m.rec&&f>m.due;return `<div class="step ${m.rec?'ok':''}"${atr?' style="border-color:var(--red)"':''}><span class="rc ${ln[2]}">${esc(ln[1])}</span><label><input type="checkbox" data-mov="${m.id}" data-due="${m.due}" ${m.rec?'checked':''}>${esc(m.t)}</label><span class="st ${atr?'red':'mut'}">${atr?`Quedó pendiente del ${esc(DIASN[m.dia])} ${esc(fmtD(m.due).replace(/^\S+ /,''))}: se pasó sola a hoy`:`Todos los ${esc(DIASN[m.dia])}; si no se hace, pasa al día siguiente`}</span></div>`};
+ $('#fxLanes').innerHTML='<div class="lane-h"></div>'+LANES.map(([,t,c])=>`<div class="lh lane-h ${c}">${esc(t)}</div>`).join('')+HORAS.map(h=>{const ps=PASOS.filter(p=>p.h===h);return `<div class="lt">${h}</div>`+LANES.map(([r])=>`<div class="lc">${ps.filter(p=>p.r===r).map(step).join('')}${movs.filter(m=>m.h===h&&m.r===r).map(stepM).join('')}</div>`).join('')}).join('');
  $('#fxSem').innerHTML=`<p class="mut" style="margin-top:-6px">Semana del ${esc(fmtD(w))}</p><div class="rows">${SEMANA.map(x=>{const ln=LANES.find(l=>l[0]===x.r),t=x.auto?x.auto(w):'';return `<div class="step ${wd[x.id]?'ok':''}"><span class="rc ${ln[2]}" style="display:block">${esc(ln[1])}</span><label><input type="checkbox" data-sem="${x.id}" ${wd[x.id]?'checked':''}>${esc(x.t)}</label>${t?`<span class="st mut">${esc(t)}</span>`:''}${x.a?`<a href="${x.a}">Abrir en la app</a>`:''}</div>`}).join('')}</div>`;
  const hist=[];for(let i=6;i>=0;i--){const d=addDays(f,-i),n=Object.keys(chkDoc(d)?.done||{}).filter(k=>PASOS.some(p=>p.id===k)).length;hist.push([fmtD(d),n,Math.round(n/PASOS.length*100)+'%'])}
  $('#fxHist').innerHTML=bars(hist,'g');
@@ -816,6 +825,7 @@ function renderProcesos(){{const e=$('#fxEstac');if(e)try{e.innerHTML=estacional
  if(typeof renderMis==='function')renderMis(f);
 }
 document.addEventListener('change',e=>{const t=e.target,f=$('#fxFecha').value||hoy();
+ if(t.dataset.mov){tickMov(t.dataset.due,t.dataset.mov,t.checked,t.closest('#repMov')?($('#rFecha')?.value||hoy()):f);return}
  if(t.dataset.step)tick(f,t.dataset.step,t.checked);else if(t.dataset.sem)tick('sem-'+lunes(f),t.dataset.sem,t.checked)});
 
 /* ---------- pedidos ---------- */
@@ -972,7 +982,8 @@ let rAll=[];
 async function moverParada(id,d){const l=[...rAll],i=l.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
  try{for(let k=0;k<l.length;k++)if(l[k].orden!==k+1)await db.doc('clientes/'+l[k].id).update({orden:k+1})}catch(err){note(errTxt(err))}}
 $('#rList').addEventListener('click',e=>{const t=e.target.closest('[data-mv]');if(t)moverParada(t.dataset.cid,+t.dataset.mv)});
-function renderReparto(){
+function renderReparto(){{const el=$('#repMov'),f=$('#rFecha')?.value||hoy();if(el&&typeof movilesDe==='function'){const l=movilesDe(f).filter(m=>m.r==='cho');
+ el.innerHTML=l.length?`<div class="box" style="margin-bottom:12px${l.some(m=>!m.rec&&f>m.due)?';border-color:var(--red)':''}"><h3 style="margin:0 0 6px">Tareas del día</h3>${l.map(m=>`<label style="display:flex;gap:10px;align-items:center;font-size:17px"><input type="checkbox" data-mov="${m.id}" data-due="${m.due}" ${m.rec?'checked':''} style="width:24px;height:24px">${esc(m.t)}${!m.rec&&f>m.due?` <span class="red" style="font-size:13px">pendiente desde el ${esc(DIASN[m.dia])}</span>`:''}</label>`).join('')}</div>`:''}}
  if(REP){$('#rCam').value=REP.camioneta||'';$('#rRep').value=REP.nombre}
  renderRepCarga();
  const kd=destacados();$('#repKeys').innerHTML=kd.length?`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="${imgSrc(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`:'';
