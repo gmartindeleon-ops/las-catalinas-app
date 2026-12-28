@@ -283,6 +283,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
   <div class="box"><h3>Cumplimiento, últimos 7 días</h3><div id="fxHist"></div></div>
  </div>
  <div class="box" style="margin-top:26px" id="fxAlerta"></div>
+ <div class="box" style="margin-top:26px" id="fxEstac"></div>
 </section>
 
 <section data-v="pedidos">
@@ -463,6 +464,8 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <label>Dirección<input id="cDir"></label>
  <div class="two"><label>Teléfono / WhatsApp<input id="cTel" inputmode="tel"></label><label>Zona<input id="cZona" list="zonas"></label></div>
  <div class="two"><label>Camioneta<select id="cCam"></select></label><label>Repartidor<input id="cRep" list="reps"></label></div>
+ <div class="three"><label>Recibe desde<input id="cHDesde" type="time"></label><label>Recibe hasta<input id="cHHasta" type="time"></label><label>Quién recibe<input id="cRecibe" placeholder="Nombre o cargo"></label></div>
+ <div class="two"><label>Localidad<input id="cLoc" list="locs" placeholder="Castelar, Morón, Hurlingham…"></label><label>Cierra (día o franja)<input id="cCierra" placeholder="Ej.: domingos; 13 a 16 h"></label></div>
  <div><div class="mut" style="margin-bottom:4px">Días de entrega</div><div class="dias" id="cDias"></div></div>
  <div class="three">
   <label>Tipo<select id="cTipo"><option>Almacén</option><option>Verdulería</option><option>Supermercado</option><option>Restaurante / pizzería</option><option>Panadería</option><option>Pollería</option><option>Kiosco</option><option>Mayorista / revendedor</option><option>Particular</option><option>Otro</option></select></label>
@@ -511,7 +514,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <button type="submit" class="pri">Guardar</button>
 </form></dialog>
 
-<datalist id="reps"></datalist><datalist id="zonas"></datalist><datalist id="provs"></datalist>
+<datalist id="reps"></datalist><datalist id="zonas"></datalist><datalist id="locs"></datalist><datalist id="provs"></datalist>
 
 <script>
 {
@@ -599,6 +602,7 @@ const reps=()=>[...new Set([...S.cli.map(c=>c.repartidor),...S.mov.map(x=>x.repa
 const activos=()=>S.cli.filter(c=>(c.estado||'activo')==='activo');
 function delDia(fecha,cam){const wd=dOf(fecha).getDay();return activos().filter(c=>(c.dias||[]).includes(wd)&&(!cam||c.camioneta===cam))}
 function periodo(){const v=$('#kPer').value,h=hoy();if(v==='m')return [h.slice(0,8)+'01',h];return [addDays(h,1-(+v)),h]}
+var horTxt=c=>c.hDesde||c.hHasta?`recibe ${c.hDesde||'…'} a ${c.hHasta||'…'}`:'';
 const diasTxt=c=>DIAS.filter(([n])=>(c.dias||[]).includes(n)).map(d=>d[1]).join(', ')||'Sin días';
 // Resultado de un día: usa las entregas cargadas; si no hay, los pedidos (estimado).
 function resDia(f){const ent=S.mov.filter(x=>x.tipo==='entrega'&&x.fecha===f),ped=S.ped.filter(x=>x.fecha===f&&x.estado!=='cancelado'),real=ent.length>0,src=real?ent:ped;
@@ -633,7 +637,7 @@ function camOpts(sel,todos){const cur=sel.value;sel.innerHTML=(todos?'<option va
 function render(){
  const r=reps();
  $('#reps').innerHTML=r.map(x=>`<option value="${esc(x)}">`).join('');
- $('#zonas').innerHTML=[...new Set(S.cli.map(c=>c.zona).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+ $('#zonas').innerHTML=[...new Set(S.cli.map(c=>c.zona).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');{const lc=$('#locs');if(lc)lc.innerHTML=[...new Set(S.cli.map(c=>c.localidad).filter(Boolean).concat(['Hurlingham','San Justo','Castelar','Merlo','Morón','Moreno','Pilar','Bella Vista','Ituzaingó','Haedo','Ramos Mejía','Ciudadela','Villa Tesei','William Morris']))].map(x=>`<option value="${esc(x)}">`).join('')}
  $('#provs').innerHTML=[...new Set([...S.pro.map(p=>p.proveedor),...S.stk.map(s=>s.proveedor)].filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
  camOpts($('#pCam'),1);camOpts($('#rCam'),1);
  const kr=$('#kRep'),kc=kr.value;kr.innerHTML='<option value="">Todos</option>'+r.map(x=>`<option>${esc(x)}</option>`).join('');kr.value=r.includes(kc)?kc:'';
@@ -776,7 +780,7 @@ const lunes=f=>{const d=dOf(f),k=(d.getDay()+6)%7;return addDays(f,-k)};
 const chkDoc=id=>S.chk.find(c=>c.id===id);
 async function tick(docId,key,val){const cur=chkDoc(docId),done={...(cur?.done||{})};if(val)done[key]={ts:Date.now()};else delete done[key];
  try{await db.doc('checklist/'+docId).set({done,tipo:docId.startsWith('sem-')?'semana':'dia'})}catch(err){note(errTxt(err))}}
-function renderProcesos(){
+function renderProcesos(){{const e=$('#fxEstac');if(e)try{e.innerHTML=estacionalidadHTML()}catch(err){e.textContent=''}}
  const f=$('#fxFecha').value||hoy(),done=chkDoc(f)?.done||{},w=lunes(f),wd=chkDoc('sem-'+w)?.done||{};
  const ped=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'),man=S.ped.filter(p=>p.fecha===addDays(f,1)&&p.estado!=='cancelado');
  const ent=S.mov.filter(x=>x.fecha===f&&x.tipo==='entrega'),ef=S.mov.filter(x=>x.fecha===f&&x.medio==='efectivo');
@@ -817,7 +821,7 @@ function pdOpen(id,cliId){editPd=id?S.ped.find(p=>p.id===id):null;const p=editPd
  $('#pdBorrar').style.display=editPd?'':'none';$('#pdBorrar').textContent='Cancelar pedido';
  pdCli(p.items,p.camioneta);dPd.showModal()}
 function pdCli(items,cam){const c=cliById($('#pdCli').value);if(!c)return;
- $('#pdInfo').textContent=[c.zona,diasTxt(c),'Lista '+(c.lista||1),MED[c.pagoHabitual||'efectivo']].filter(Boolean).join(' · ');
+ $('#pdInfo').textContent=[c.localidad,c.zona,diasTxt(c),horTxt(c),'Lista '+(c.lista||1),MED[c.pagoHabitual||'efectivo']].filter(Boolean).join(' · ');
  $('#pdCam').value=cam??c.camioneta??'';
  const ex=lineas($('#pdHuevos'),$('#pdExtras'),items||c.habitual,true,c);$('#pdExtrasW').open=ex;pdTot()}
 function pdTot(){const c=cliById($('#pdCli').value);$('#pdTotal').textContent=money(sumL(leerLineas($('#fPd'),c,false)))}
@@ -964,7 +968,7 @@ function renderReparto(){
  const tr=mine.filter(x=>x.medio==='transferencia').reduce((s,x)=>s+(+x.cobrado||0),0);
  const fiado=mine.reduce((s,x)=>s+Math.max(0,(+x.total||0)-(+x.cobrado||0)),0);
  const carga={};for(const p of peds)for(const i of p.items||[])if(proById(i.productoId))carga[i.productoId]=(carga[i.productoId]||0)+baseOf(i);
- rAll=all;const dirQ=c=>c.direccion+(c.zona?', '+c.zona:'')+', Buenos Aires, Argentina',tramos=[];for(let i=0;i<pend.length;i+=10)tramos.push(pend.slice(i,i+10));
+ rAll=all;const dirQ=c=>c.direccion+(c.localidad?', '+c.localidad:c.zona?', '+c.zona:'')+', Buenos Aires, Argentina',tramos=[];for(let i=0;i<pend.length;i+=10)tramos.push(pend.slice(i,i+10));
  const mapsUrl=t=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dirQ(t.at(-1)))+(t.length>1?'&waypoints='+encodeURIComponent(t.slice(0,-1).map(dirQ).join('|')):'');
  const cjCam=Object.entries(carga).filter(([id])=>esHuevo(proById(id))).reduce((s,[,b])=>s+b,0)/12;
  $('#rRes').innerHTML=`${cam?ocupHTML(cam,cjCam):''}${tramos.length?`<div class="acts" style="margin-block:10px">${tramos.map((t,i)=>`<a class="btn" href="${esc(mapsUrl(t))}" target="_blank" rel="noopener">🗺️ Recorrido ${tramos.length>1?(i+1)+' ':''}(${t.length} ${t.length===1?'parada':'paradas'})</a>`).join('')}</div><p class="mut" style="margin-top:0">Abre Google Maps con las paradas pendientes que tienen pedido, en el orden de la lista. Cambiá el orden con las flechas ↑ ↓.</p>`:''}<div class="kpis"><div class="kpi hl"><b>${hechos} de ${all.length}</b><span>Clientes visitados · ${esc(fmtD(f))}</span></div>
@@ -974,7 +978,7 @@ function renderReparto(){
  $('#rList').innerHTML=all.length?all.map(c=>{const m=by[c.id]||[],s=sal[c.id]||0,ent=m.find(x=>x.tipo==='entrega'),vis=m.find(x=>x.tipo==='visita'),pd=peds.find(p=>p.clienteId===c.id);
   const tel=(c.telefono||'').replace(/\D/g,'');
   return `<div class="cc ${ent?'done':vis?'miss':pd?'ped':''}"><div class="dh"><h3>${esc(c.nombre)}</h3>${s>0?`<span class="red">Debe ${money(s)}</span>`:'<span class="okc">Al día</span>'}</div>
-  <div class="mut">${esc(c.direccion||'Sin dirección')}${c.zona?' · '+esc(c.zona):''} · paga ${esc((MED[c.pagoHabitual||'efectivo']||'').toLowerCase())}</div>
+  <div class="mut">${esc(c.direccion||'Sin dirección')}${c.localidad?', '+esc(c.localidad):''}${c.zona?' · '+esc(c.zona):''}${horTxt(c)?' · <b>'+esc(horTxt(c))+'</b>':''}${c.recibe?' ('+esc(c.recibe)+')':''}${c.cierra?' · cierra '+esc(c.cierra):''} · paga ${esc((MED[c.pagoHabitual||'efectivo']||'').toLowerCase())}</div>
   ${pd?`<div><b>Pedido:</b><div class="thl">${(pd.items||[]).map(i=>{const p=proById(i.productoId);return `<span class="thi">${p&&p.foto?`<img src="/_blob/${encodeURIComponent(p.foto)}" alt="">`:`<i aria-hidden="true">${icono(p)}</i>`}${esc(itemTxt(i))}</span>`}).join('')}</div>${pd.nota?`<div class="mut">📝 ${esc(pd.nota)}</div>`:''}</div>`:`<div><span class="chip warn">Sin pedido</span> <span class="mut">preguntale si necesita</span></div>`}
   ${c.notas?`<div class="mut">${esc(c.notas)}</div>`:''}
   ${m.map(x=>`<div>${x.tipo==='entrega'?'✅ Entregado '+money(x.total)+(x.remito?' · remito '+esc(x.remito):''):x.tipo==='cobro'?'💵 Cobró':'❌ No recibió: '+esc(x.motivo)}${x.cobrado?' · '+esc(MED[x.medio]||'')+' '+money(x.cobrado):x.tipo==='entrega'?' · a cuenta':''}${x.consulta?`<div class="mut">💬 ${esc(x.consulta)}</div>`:''}</div>`).join('')}
@@ -1098,7 +1102,7 @@ function volumenes(){const h=hoy(),d0=addDays(h,-59),obj=+CFG().objCajEntrega||1
  return {r,tot,obj}}
 function renderClientes(){
  const q=$('#cBuscar').value.trim().toLowerCase(),f=$('#cFiltro').value,sal=saldos(),cp=compras(),V=volumenes(),vo=id=>V.r[id]||{n:0,caj:0,m:0,cpe:0,pct:0,obj:0,t:'sin'},ord=$('#cOrden')?.value||'';
- let l=S.cli.filter(c=>!q||[c.nombre,c.zona,c.direccion,c.repartidor].join(' ').toLowerCase().includes(q)).map(c=>[c,frecuencia(c,cp[c.id])]);
+ let l=S.cli.filter(c=>!q||[c.nombre,c.zona,c.localidad,c.direccion,c.repartidor].join(' ').toLowerCase().includes(q)).map(c=>[c,frecuencia(c,cp[c.id])]);
  const sp=new Map(sinPedir().map(([c,d])=>[c.id,d]));
  l=f.startsWith('t-')?l.filter(([c])=>vo(c.id).t===f.slice(2)):f==='sinpedir'?l.filter(([c])=>sp.has(c.id)):f==='debe'?l.filter(([c])=>(sal[c.id]||0)>0):f==='frec'?l.filter(([,fr])=>fr.tarde):f?l.filter(([c])=>(c.estado||'activo')===f):l;
  l.sort((a,b)=>ord==='vol'?vo(b[0].id).cpe-vo(a[0].id).cpe:ord==='pct'?vo(b[0].id).pct-vo(a[0].id).pct:(a[0].nombre||'').localeCompare(b[0].nombre||''));
@@ -1107,14 +1111,14 @@ function renderClientes(){
  {const act=S.cli.filter(c=>(c.estado||'activo')==='activo'),ob=act.filter(c=>vo(c.id).t==='obj'),ce=act.filter(c=>vo(c.id).t==='cerca'),mOb=ob.reduce((s,c)=>s+vo(c.id).m,0),conC=act.filter(c=>vo(c.id).n),prom=conC.length?conC.reduce((s,c)=>s+vo(c.id).cpe,0)/conC.length:0;
   const top=Object.values(V.r).sort((a,b)=>b.m-a.m),n20=Math.max(1,Math.ceil(top.length*.2)),p20=top.slice(0,n20).reduce((s,x)=>s+x.pct,0);
   $('#cRes').innerHTML+=`<div class="kpi hl"><b>${ob.length}</b><span>Clientes de ${V.obj} cajones o más por entrega${!USER||tiene('direccion')?` (${Math.round(V.tot?mOb/V.tot*100:0)}% de lo vendido)`:''}</span></div><div class="kpi"><b>${ce.length}</b><span>Cerca del objetivo (${Math.ceil(V.obj*.7)} a ${V.obj-1} cajones): los primeros a trabajar</span></div><div class="kpi"><b>${num(prom,1)}</b><span>Cajones por entrega, promedio de los activos</span></div>${!USER||tiene('direccion')?`<div class="kpi"><b>${Math.round(p20)}%</b><span>De las ventas lo hace el 20% de los clientes (${n20})</span></div>`:''}`}
- $('#cTabla tbody').innerHTML=l.length?l.map(([c,fr])=>{const s=sal[c.id]||0;return `<tr><td><b>${esc(c.nombre)}</b><div class="mut">${esc(c.tipo||'')}${c.telefono?' · '+esc(c.telefono):''}</div></td><td>${esc(c.zona||'')}<div class="mut">${esc(c.camioneta||'')}</div></td><td>${esc(diasTxt(c))}</td><td>${c.preciosEsp&&Object.keys(c.preciosEsp).length?'Especial':'Lista '+esc(c.lista||1)}</td><td style="min-width:170px">${(()=>{const v=vo(c.id),[tn,tc]=TIPOS[v.t];return v.n?`<span style="font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;background:${tc}">${tn}</span> <b>${num(v.cpe,1)}</b> <span class="mut">caj/entrega</span><div style="height:6px;border-radius:4px;background:var(--line);margin:4px 0;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,v.obj)}%;background:${tc}"></i></div><div class="mut" style="font-size:12px">${Math.round(v.obj)}% del objetivo · ${!USER||tiene('direccion')?num(v.pct,1)+'% de las ventas · ':''}${v.n} ${v.n===1?'entrega':'entregas'} en 60 días</div>`:`<span style="font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;background:${tc}">${tn}</span> <span class="mut" style="font-size:12px">en 60 días</span>`})()}</td><td>${esc(EST[c.estado||'activo'])}</td><td class="${s>0?'red':''}">${s>0?money(s):'—'}</td><td>${esc(fmtD(fr.u))}${fr.f?`<div class="mut">cada ${num(fr.f,1)} días</div>`:''}${sp.has(c.id)?'<span class="chip warn">no pide hace '+sp.get(c.id)+' días</span>':fr.tarde?'<span class="chip warn">fuera de su frecuencia</span>':''}</td><td><div class="acts"><button type="button" data-edc="${esc(c.id)}">Editar</button><button type="button" data-npd="${esc(c.id)}">Pedido</button><button type="button" data-ent="${esc(c.id)}">Visita</button></div></td></tr>`}).join(''):`<tr><td colspan="9" class="mut">${S.cli.length?'Ningún cliente coincide.':'Todavía no hay clientes.'}</td></tr>`;
+ $('#cTabla tbody').innerHTML=l.length?l.map(([c,fr])=>{const s=sal[c.id]||0;return `<tr><td><b>${esc(c.nombre)}</b><div class="mut">${esc(c.tipo||'')}${c.telefono?' · '+esc(c.telefono):''}</div></td><td>${esc([c.localidad,c.zona].filter(Boolean).join(' · '))}<div class="mut">${esc(c.camioneta||'')}</div></td><td>${esc(diasTxt(c))}${horTxt(c)?`<div class="mut">${esc(horTxt(c))}</div>`:''}</td><td>${c.preciosEsp&&Object.keys(c.preciosEsp).length?'Especial':'Lista '+esc(c.lista||1)}</td><td style="min-width:170px">${(()=>{const v=vo(c.id),[tn,tc]=TIPOS[v.t];return v.n?`<span style="font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;background:${tc}">${tn}</span> <b>${num(v.cpe,1)}</b> <span class="mut">caj/entrega</span><div style="height:6px;border-radius:4px;background:var(--line);margin:4px 0;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,v.obj)}%;background:${tc}"></i></div><div class="mut" style="font-size:12px">${Math.round(v.obj)}% del objetivo · ${!USER||tiene('direccion')?num(v.pct,1)+'% de las ventas · ':''}${v.n} ${v.n===1?'entrega':'entregas'} en 60 días</div>`:`<span style="font-size:12px;padding:1px 8px;border-radius:20px;color:#14171c;font-weight:700;background:${tc}">${tn}</span> <span class="mut" style="font-size:12px">en 60 días</span>`})()}</td><td>${esc(EST[c.estado||'activo'])}</td><td class="${s>0?'red':''}">${s>0?money(s):'—'}</td><td>${esc(fmtD(fr.u))}${fr.f?`<div class="mut">cada ${num(fr.f,1)} días</div>`:''}${sp.has(c.id)?'<span class="chip warn">no pide hace '+sp.get(c.id)+' días</span>':fr.tarde?'<span class="chip warn">fuera de su frecuencia</span>':''}</td><td><div class="acts"><button type="button" data-edc="${esc(c.id)}">Editar</button><button type="button" data-npd="${esc(c.id)}">Pedido</button><button type="button" data-ent="${esc(c.id)}">Visita</button></div></td></tr>`}).join(''):`<tr><td colspan="9" class="mut">${S.cli.length?'Ningún cliente coincide.':'Todavía no hay clientes.'}</td></tr>`;
 }
-addEventListener('claude:export',e=>{const sal=saldos();e.detail.setRows('#cTabla',S.cli.map(c=>({Cliente:c.nombre||'',Zona:c.zona||'',Dirección:c.direccion||'',Teléfono:c.telefono||'','Días de entrega':diasTxt(c),Camioneta:c.camioneta||'',Lista:c.lista||1,Estado:EST[c.estado||'activo'],Debe:Math.round(sal[c.id]||0)})))});
+addEventListener('claude:export',e=>{const sal=saldos();e.detail.setRows('#cTabla',S.cli.map(c=>({Cliente:c.nombre||'',Zona:c.zona||'',Localidad:c.localidad||'',Dirección:c.direccion||'','Recibe desde':c.hDesde||'','Recibe hasta':c.hHasta||'','Quién recibe':c.recibe||'',Cierra:c.cierra||'',Teléfono:c.telefono||'','Días de entrega':diasTxt(c),Camioneta:c.camioneta||'',Lista:c.lista||1,Estado:EST[c.estado||'activo'],Debe:Math.round(sal[c.id]||0)})))});
 const dC=$('#dlgC');
 $('#cDias').innerHTML=DIAS.map(([n,t])=>`<label><input type="checkbox" id="cD${n}" value="${n}">${t}</label>`).join('');
 function abrirCliente(id){editC=id?cliById(id):null;const c=editC||{};
  $('#cTit').textContent=editC?'Editar cliente':'Nuevo cliente';camOpts($('#cCam'));
- $('#cNombre').value=c.nombre||'';$('#cDir').value=c.direccion||'';$('#cTel').value=c.telefono||'';$('#cZona').value=c.zona||'';$('#cRep').value=c.repartidor||'';$('#cCam').value=c.camioneta||'';
+ $('#cNombre').value=c.nombre||'';$('#cDir').value=c.direccion||'';$('#cTel').value=c.telefono||'';$('#cZona').value=c.zona||'';$('#cHDesde').value=c.hDesde||'';$('#cHHasta').value=c.hHasta||'';$('#cRecibe').value=c.recibe||'';$('#cLoc').value=c.localidad||'';$('#cCierra').value=c.cierra||'';$('#cRep').value=c.repartidor||'';$('#cCam').value=c.camioneta||'';
  $('#cTipo').value=c.tipo||'Almacén';$('#cLista').value=String(c.lista||1);$('#cPago').value=c.pagoHabitual||'efectivo';$('#cEstado').value=c.estado||'activo';$('#cSaldo').value=c.saldoInicial||'';$('#cNotas').value=c.notas||'';$('#cGrande').checked=!!c.grande;$$('.dirOnly').forEach(x=>x.hidden=!esDir());
  const pr=editC?protInfo(editC):null;$('#cProt').innerHTML=pr&&pr.prot?`🔒 ${esc(pr.por)}. ${esDir()?'Mili necesita tu autorización para darlo de baja.':'Para darlo de baja (Perdido) se pide autorización a Dirección.'}${c.bajaPedida?` <b>Baja pedida por ${esc(c.bajaPedida.por||'')}.</b>`:''}`:'';
  DIAS.forEach(([n])=>$('#cD'+n).checked=(c.dias||[]).includes(n));
@@ -1122,7 +1126,7 @@ function abrirCliente(id){editC=id?cliById(id):null;const c=editC||{};
  $('#cBorrar').style.display=editC&&esDir()?'':'none';$('#cBorrar').textContent='Borrar';$('#cErr').textContent='';dC.showModal()}
 $('#fC').addEventListener('submit',async e=>{e.preventDefault();if(sending)return;
  const pe={};$$('#cPrecios [data-pe]').forEach(i=>{if(+i.value)pe[i.dataset.pe]=+i.value});
- const d={nombre:$('#cNombre').value.trim(),direccion:$('#cDir').value.trim(),telefono:$('#cTel').value.trim(),zona:$('#cZona').value.trim(),repartidor:$('#cRep').value.trim(),camioneta:$('#cCam').value,tipo:$('#cTipo').value,lista:+$('#cLista').value,pagoHabitual:$('#cPago').value,estado:$('#cEstado').value,saldoInicial:+$('#cSaldo').value||0,notas:$('#cNotas').value.trim(),dias:DIAS.map(d=>d[0]).filter(n=>$('#cD'+n).checked),preciosEsp:pe};
+ const d={nombre:$('#cNombre').value.trim(),direccion:$('#cDir').value.trim(),telefono:$('#cTel').value.trim(),zona:$('#cZona').value.trim(),hDesde:$('#cHDesde').value,hHasta:$('#cHHasta').value,recibe:$('#cRecibe').value.trim(),localidad:$('#cLoc').value.trim(),cierra:$('#cCierra').value.trim(),repartidor:$('#cRep').value.trim(),camioneta:$('#cCam').value,tipo:$('#cTipo').value,lista:+$('#cLista').value,pagoHabitual:$('#cPago').value,estado:$('#cEstado').value,saldoInicial:+$('#cSaldo').value||0,notas:$('#cNotas').value.trim(),dias:DIAS.map(d=>d[0]).filter(n=>$('#cD'+n).checked),preciosEsp:pe};
  if(!d.nombre)return;
  if(esDir())d.grande=$('#cGrande').checked;
  let aviso='';if(editC&&d.estado==='perdido'&&(editC.estado||'activo')!=='perdido'){if(necesitaAut(editC)){d.estado=editC.estado||'activo';d.bajaPedida={por:USER?.nombre||'',ts:Date.now(),fecha:hoy(),motivo:'Desde la ficha del cliente'};aviso='Es un cliente grande o con deuda: se pidió la baja a Dirección.'}else{d.bajaEl=hoy();d.bajaPedida=null}}
@@ -1483,6 +1487,73 @@ document.addEventListener('click',async e=>{if(e.target.id==='xcMas'){xcVer+=50;
   else await db.doc(x.doc).update({[x.campo]:x.antes??null});
   await db.doc('excelcambios/'+x.id).update({revertido:Date.now(),revertidoPor:USER?.nombre||''})}
  catch(err){const m=$('#xcErr');if(m)m.textContent='No se pudo volver atrás: '+(err.message||errTxt(err));b.disabled=false}});
+// ---------- Calendario de estacionalidad (huevo y pollo) ----------
+// Índice ESTIMADO por mes (0 = consumo bajo, 100 = alto), armado con lo que se sabe del rubro en AMBA: baja en vacaciones de verano,
+// sube en Cuaresma y Semana Santa, con el frío y en las fiestas. Se reemplaza por lo real a medida que la app junta historia.
+var EST_MES={huevo:[35,40,85,75,75,85,80,85,70,65,70,80],pollo:[55,50,65,70,75,80,75,75,75,70,70,90]};
+var MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+// Fechas 2027. f: fecha, h: hasta (opcional), t: texto, hu/po: efecto en huevo/pollo (+ sube, - baja), fe: feriado (no hay reparto si cae en día de entrega).
+var FIESTAS=[
+ {f:'2026-12-24',h:'2026-12-25',t:'Nochebuena y Navidad',hu:'+',po:'+',fe:1,n:'Panaderías a pleno (pan dulce, budines); pollo relleno y arrollados.'},
+ {f:'2026-12-31',h:'2027-01-01',t:'Fin de año y Año Nuevo',po:'+',fe:1},
+ {f:'2027-01-02',h:'2027-02-28',t:'Vacaciones de verano',hu:'-',po:'-',n:'Menos gente en la zona y calor: baja el consumo y cuesta la frescura.'},
+ {f:'2027-02-08',h:'2027-02-09',t:'Carnaval',fe:1,hu:'-'},
+ {f:'2027-02-10',h:'2027-03-27',t:'Cuaresma',hu:'+',n:'Menos carne roja: sube el huevo (tartas, tortillas).'},
+ {f:'2027-03-01',t:'Vuelta a clases (primeros días de marzo, a confirmar)',hu:'+',po:'+'},
+ {f:'2027-03-24',t:'Día de la Memoria',fe:1},
+ {f:'2027-03-25',h:'2027-03-26',t:'Semana Santa (jueves y viernes santo)',hu:'+',fe:1,n:'Pico de huevo: pedir y cargar antes del feriado.'},
+ {f:'2027-03-28',t:'Pascua'},
+ {f:'2027-04-02',t:'Malvinas',fe:1},
+ {f:'2027-05-01',t:'Día del Trabajador',fe:1,po:'+'},
+ {f:'2027-05-25',t:'25 de Mayo',fe:1,hu:'+',n:'Locro y pastelitos.'},
+ {f:'2027-06-20',h:'2027-06-21',t:'Día del Padre, Belgrano y Güemes',fe:1,po:'+'},
+ {f:'2027-07-09',t:'Día de la Independencia',fe:1},
+ {f:'2027-07-19',h:'2027-07-30',t:'Vacaciones de invierno (fechas a confirmar)',hu:'-',n:'Sin comedores escolares; más consumo en casa.'},
+ {f:'2027-08-15',t:'Día de las Infancias',hu:'+',n:'Tortas.'},
+ {f:'2027-08-16',t:'San Martín',fe:1},
+ {f:'2027-10-11',t:'Diversidad Cultural',fe:1},
+ {f:'2027-10-17',t:'Día de la Madre',hu:'+',po:'+',n:'Tortas y almuerzos familiares.'},
+ {f:'2027-11-20',t:'Soberanía Nacional (puede moverse)',fe:1},
+ {f:'2027-12-08',t:'Inmaculada Concepción',fe:1},
+ {f:'2027-12-24',h:'2027-12-25',t:'Nochebuena y Navidad',hu:'+',po:'+',fe:1},
+ {f:'2027-12-31',t:'Fin de año',po:'+'}];
+// Rojo (bajo) → amarillo (medio) → verde (alto), en degradé.
+function colEst(v){v=Math.max(0,Math.min(100,v));return `hsl(${Math.round(v*1.2)} 70% ${v>40&&v<70?46:42}%)`}
+function esPollo(p){return /pollo|suprema|pata|muslo|pechuga|alita/i.test(p?.nombre||'')}
+// Ventas reales por mes: cajones de huevo (o unidades de pollo) por día con reparto; entregas si hay, si no pedidos.
+function realMes(){const dias={},m={};
+ const add=(f,i)=>{const p=proById(i.productoId);if(!p)return;const k=esHuevo(p)?'huevo':esPollo(p)?'pollo':null;if(!k)return;const mm=f.slice(0,7);m[mm]=m[mm]||{huevo:0,pollo:0,d:new Set()};m[mm][k]+=esHuevo(p)?baseOf(i)/12:(+i.cant||0);m[mm].d.add(f)};
+ const conEnt=new Set();for(const x of S.mov)if(x.tipo==='entrega'){conEnt.add(x.fecha);(x.items||[]).forEach(i=>add(x.fecha,i))}
+ for(const x of S.ped)if(x.estado!=='cancelado'&&!conEnt.has(x.fecha)&&x.fecha<=hoy())(x.items||[]).forEach(i=>add(x.fecha,i));
+ for(const k in m)m[k].n=m[k].d.size;return m}
+function fiestasDe(a,b){return FIESTAS.filter(x=>x.f<=b&&(x.h||x.f)>=a)}
+function estacionalidadHTML(){const h=hoy(),y=+h.slice(0,4),R=realMes();
+ const idx=(k,f)=>{const d=dOf(f),mi=d.getMonth(),day=d.getDate(),a=EST_MES[k][mi],b=EST_MES[k][(mi+1)%12];let v=a+(b-a)*Math.max(0,(day-15))/30;
+  for(const x of fiestasDe(f,f)){const e=x[k==='huevo'?'hu':'po'];if(e==='+')v+=12;if(e==='-')v-=10}return Math.round(Math.max(0,Math.min(100,v)))};
+ // 10 semanas desde este lunes
+ const l0=lunes(h),sem=[];for(let i=0;i<10;i++){const a=addDays(l0,i*7),b=addDays(a,6);sem.push({a,b,hu:Math.round([0,1,2,3,4,5].reduce((s,j)=>s+idx('huevo',addDays(a,j)),0)/6),po:Math.round([0,1,2,3,4,5].reduce((s,j)=>s+idx('pollo',addDays(a,j)),0)/6),fi:fiestasDe(a,b)})}
+ const meses=[];for(let i=0;i<12;i++){const d=new Date(y,dOf(h).getMonth()+i,1),mm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');meses.push({mm,mi:d.getMonth(),y:d.getFullYear(),fi:fiestasDe(mm+'-01',mm+'-31')})}
+ const rr=Object.entries(R),mxH=Math.max(0,...rr.map(([,v])=>v.n?v.huevo/v.n:0)),mxP=Math.max(0,...rr.map(([,v])=>v.n?v.pollo/v.n:0));
+ const cel=(v,txt,tit)=>`<td title="${esc(tit||'')}" style="background:${colEst(v)};color:#fff;font-weight:700;text-align:center;min-width:48px;border-radius:6px">${txt}</td>`;
+ const vacio=t=>`<td class="mut" style="text-align:center;font-size:11px;background:rgba(127,127,127,.12);border-radius:6px">${t}</td>`;
+ const chip=x=>`<span title="${esc(x.n||'')}" style="display:inline-block;font-size:11px;padding:1px 6px;margin:1px;border-radius:10px;background:${x.fe?'rgba(229,72,77,.18)':'rgba(127,127,127,.18)'}">${x.fe?'🚫 ':''}${esc(x.t)}${x.hu==='+'?' 🥚↑':x.hu==='-'?' 🥚↓':''}${x.po==='+'?' 🍗↑':x.po==='-'?' 🍗↓':''}</span>`;
+ const realCel=(mm,k,mx)=>{const v=R[mm];if(!v||!v.n||!mx)return vacio('sin datos');const q=v[k]/v.n;return cel(Math.round(q/mx*100),k==='huevo'?num(q,0)+' caj':num(q,0)+' u',`${v.n} días con datos`+(v.n<8?' (pocos días: tomalo con cuidado)':''))+''};
+ return `<h3>Calendario de estacionalidad: huevo y pollo</h3>
+ <p class="mut" style="margin-top:-6px">Verde = consumo alto, amarillo = medio, rojo = bajo, en degradé. Las filas "estimado" salen de lo que se sabe del rubro en zona oeste (vacaciones, Cuaresma, frío y fiestas); las filas "real" salen de los pedidos y entregas cargados en la app (cajones de huevo y unidades de pollo por día de reparto, comparado con el mejor mes). 🚫 = feriado: ese día no hay reparto. Pasá el mouse por una fiesta para ver qué conviene hacer.</p>
+ <div style="display:flex;gap:6px;align-items:center;margin:6px 0 12px;font-size:12px"><span class="mut">Bajo</span><div style="flex:0 1 220px;height:10px;border-radius:6px;background:linear-gradient(90deg,${colEst(0)},${colEst(50)},${colEst(100)})"></div><span class="mut">Alto</span></div>
+ <h4 style="margin:4px 0">Próximas 10 semanas</h4>
+ <div class="scroll"><table style="border-collapse:separate;border-spacing:3px"><thead><tr><th></th>${sem.map(w=>`<th style="font-size:11px;font-weight:600">${esc(fmtD(w.a).replace(/^\S+ /,''))}</th>`).join('')}</tr></thead><tbody>
+ <tr><th style="text-align:left">🥚 Huevo <span class="mut" style="font-weight:400">estimado</span></th>${sem.map(w=>cel(w.hu,w.hu,'')).join('')}</tr>
+ <tr><th style="text-align:left">🍗 Pollo <span class="mut" style="font-weight:400">estimado</span></th>${sem.map(w=>cel(w.po,w.po,'')).join('')}</tr>
+ <tr><th style="text-align:left;vertical-align:top">Fiestas</th>${sem.map(w=>`<td style="vertical-align:top;max-width:110px">${w.fi.map(chip).join('')}</td>`).join('')}</tr></tbody></table></div>
+ <h4 style="margin:16px 0 4px">Los próximos 12 meses</h4>
+ <div class="scroll"><table style="border-collapse:separate;border-spacing:3px"><thead><tr><th></th>${meses.map(m=>`<th style="font-size:11px">${MESES[m.mi]}${m.mi===0||m===meses[0]?' '+String(m.y).slice(2):''}</th>`).join('')}</tr></thead><tbody>
+ <tr><th style="text-align:left">🥚 Huevo <span class="mut" style="font-weight:400">estimado</span></th>${meses.map(m=>cel(EST_MES.huevo[m.mi],EST_MES.huevo[m.mi])).join('')}</tr>
+ <tr><th style="text-align:left">🥚 Huevo <span class="mut" style="font-weight:400">real, cajones por día</span></th>${meses.map(m=>{const a=(m.y-1)+m.mm.slice(4);return R[m.mm]?realCel(m.mm,'huevo',mxH):R[a]?realCel(a,'huevo',mxH):vacio('sin datos')}).join('')}</tr>
+ <tr><th style="text-align:left">🍗 Pollo <span class="mut" style="font-weight:400">estimado</span></th>${meses.map(m=>cel(EST_MES.pollo[m.mi],EST_MES.pollo[m.mi])).join('')}</tr>
+ <tr><th style="text-align:left">🍗 Pollo <span class="mut" style="font-weight:400">real, unidades por día</span></th>${meses.map(m=>{const a=(m.y-1)+m.mm.slice(4);return R[m.mm]?realCel(m.mm,'pollo',mxP):R[a]?realCel(a,'pollo',mxP):vacio('sin datos')}).join('')}</tr>
+ <tr><th style="text-align:left;vertical-align:top">Fiestas</th>${meses.map(m=>`<td style="vertical-align:top;max-width:120px">${m.fi.map(chip).join('')}</td>`).join('')}</tbody></table></div>
+ <p class="mut" style="font-size:12px">Feriados 2027 según el calendario publicado (el 20/11 todavía puede moverse). Las vacaciones de invierno y el inicio de clases de la provincia todavía no están confirmados. Los índices estimados se ajustan cuando haya un año de ventas en la app.</p>`}
 function reventasHTML(){const h=hoy(),l=S.mov.filter(x=>x.tipo==='reventa'&&x.fecha>=addDays(h,-30)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
  return `<h3>Ventas adicionales de reventa</h3><p class="mut" style="margin-top:-6px">Cosas que se compran y se venden aparte (por ejemplo, pistolitas de agua). Cargá los importes sin IVA, porque ya está descontado. Suman a la venta y a la ganancia del día y a las dos metas, pero no a la caja ni a la deuda de clientes.</p>
  <form id="fRv" class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end"><label>Día<input id="rvF" data-keep="rvF" type="date" value="${h}" required></label><label style="flex:2;min-width:160px">Producto<input id="rvP" data-keep="rvP" required placeholder="Pistolitas de agua"></label><label>Cantidad<input id="rvC" data-keep="rvC" type="number" min="0" step="any" required style="width:90px"></label><label>Costo por unidad<input id="rvCo" data-keep="rvCo" type="number" min="0" required style="width:120px"></label><label>Precio de venta por unidad<input id="rvPr" data-keep="rvPr" type="number" min="0" required style="width:120px"></label><label style="flex:1;min-width:140px">Nota (opcional)<input id="rvN" data-keep="rvN" placeholder="A quién, cómo pagó"></label><button class="btn">Agregar</button></form><p id="rvMsg" class="mut"></p>
