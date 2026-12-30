@@ -214,7 +214,6 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
   <a href="#procesos" data-t="procesos"><span class="ni" aria-hidden="true">✅</span><span class="nl">Procesos del día</span><span class="ns">Procesos</span></a>
   <a href="#panel" data-t="panel"><span class="ni" aria-hidden="true">📊</span><span class="nl">Panel de Dirección</span><span class="ns">Panel</span></a>
   <a href="#finanzas" data-t="finanzas"><span class="ni" aria-hidden="true">💰</span><span class="nl">Finanzas</span><span class="ns">Finanzas</span></a>
-  <a href="#gastos" data-t="gastos"><span class="ni" aria-hidden="true">🧾</span><span class="nl">Gastos y camionetas</span><span class="ns">Gastos</span></a>
   <a href="#pedidos" data-t="pedidos"><span class="ni" aria-hidden="true">📝</span><span class="nl">Pedidos</span><span class="ns">Pedidos</span></a>
   <a href="#carga" data-t="carga"><span class="ni" aria-hidden="true">📦</span><span class="nl">Carga y despacho</span><span class="ns">Carga</span></a>
   <a href="#reparto" data-t="reparto"><span class="ni" aria-hidden="true">🚚</span><span class="nl">Reparto</span><span class="ns">Reparto</span></a>
@@ -262,23 +261,6 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  </details>
 </section>
 
-<section data-v="gastos">
- <div class="bar"><h2 style="flex:1 1 260px">Gastos y camionetas</h2></div>
- <div class="box" id="gaCam" style="margin-bottom:20px"></div>
- <div class="box" style="margin-bottom:20px"><h3>Cargar un gasto</h3>
-  <form id="fGa" style="display:grid;gap:10px">
-   <div class="seg" role="radiogroup" aria-label="De qué es el gasto"><label><input type="radio" name="gaTipo" value="camioneta" checked><span>Camioneta</span></label><label><input type="radio" name="gaTipo" value="negocio"><span>Otro gasto del negocio</span></label></div>
-   <div class="three"><label>Fecha<input id="gaF" type="date" required></label><label>Qué fue<select id="gaCat"></select></label><label id="gaCamW">Camioneta<select id="gaCamS"></select></label></div>
-   <div class="three"><label>Monto ($)<input id="gaM" type="number" min="0" inputmode="decimal" required></label><label>Cómo se pagó<select id="gaMed"><option value="caja">Efectivo de la caja del reparto</option><option value="efectivo">Efectivo aparte</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="cuenta">Cuenta corriente con el proveedor</option><option value="sin-dato">Todavía no sé</option></select></label><label>Proveedor o taller<input id="gaProv" list="gaProvs"></label></div>
-   <div class="three gaCamOnly"><label>Kilómetros de la camioneta<input id="gaKm" type="number" min="0" inputmode="numeric"></label><label>Próximo service: a los km<input id="gaPk" type="number" min="0" inputmode="numeric" placeholder="Total (ej.: 105000) o cuántos más (ej.: 10000)"></label><label>Próximo service: fecha<input id="gaPf" type="date"></label></div>
-   <label>Detalle<input id="gaN" placeholder="Ej.: cambio de aceite y filtro de aceite"></label>
-   <p class="mut" id="gaAyuda" style="margin:0"></p>
-   <button class="pri" type="submit">Guardar gasto</button><p id="gaMsg" class="mut" style="margin:0"></p>
-  </form><datalist id="gaProvs"></datalist></div>
- <div class="box" id="gaRes" style="margin-bottom:20px"></div>
- <div class="box" id="gaList"></div>
-</section>
-
 <section data-v="finanzas">
  <div class="bar">
   <h2 style="flex:1 1 260px">Finanzas</h2>
@@ -289,6 +271,12 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
  <div class="box"><h3>Deudas por cliente, en orden de prioridad</h3>
   <p class="mut" style="margin-top:-6px" id="fiAyuda"></p>
   <div class="scroll"><table class="stack" id="fiTabla"></table></div></div>
+ <div class="box" id="gaBox"><h3>Gastos extra y mantenimiento</h3>
+  <form id="fGa" style="display:grid;gap:10px">
+   <div class="three"><label>Fecha<input id="gaF" type="date" required></label><label>Qué fue<input id="gaN" list="gaSug" required placeholder="Ej.: aceite y filtro de la Sprinter"></label><label>Monto ($)<input id="gaM" type="number" min="0" inputmode="decimal" required></label></div>
+   <button class="pri" type="submit">Guardar gasto</button><p id="gaMsg" class="mut" style="margin:0"></p>
+  </form><datalist id="gaSug"></datalist>
+  <div id="gaList" style="margin-top:14px"></div></div>
  <div class="box" id="fiExcel"></div>
  <div id="fiDir"></div>
 </section>
@@ -566,9 +554,9 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const CFG=()=>({recargoTransf:0,recargoMedio:0,comision:3,meta:40,corte:17,alertaDias:15,fijosDia:864000,fijosFunc:449000,camionetas:['Sprinter','Berlingo'],...S.cfg});
 
 /* ---------- navegación ---------- */
-const VIEWS=['inicio','procesos','panel','finanzas','gastos','pedidos','carga','reparto','local','caja','clientes','productos'];
+const VIEWS=['inicio','procesos','panel','finanzas','pedidos','carga','reparto','local','caja','clientes','productos'];
 let REP=null,USER=null;
-const PERF={robot:{t:'Robot de Excel',v:[]},direccion:{t:'Dirección',v:['panel','finanzas','gastos','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['procesos','finanzas','gastos','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
+const PERF={robot:{t:'Robot de Excel',v:[]},direccion:{t:'Dirección',v:['panel','finanzas','procesos','pedidos','carga','reparto','local','caja','clientes','productos']},ventas:{t:'Toma de pedidos y local',v:['procesos','finanzas','pedidos','local','clientes']},carga:{t:'Armado de carga',v:['carga','pedidos']},deposito:{t:'Depósito y despacho',v:['carga','local','productos','pedidos','procesos']},reparto:{t:'Reparto',v:['reparto']}};
 const perfKey=t=>{const n=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return n.startsWith('dir')?'direccion':n.startsWith('ven')||n.startsWith('ped')||n.startsWith('tom')?'ventas':n.startsWith('car')||n.startsWith('arm')?'carga':n.startsWith('dep')||n.startsWith('alm')?'deposito':'reparto'};
 const REPS=()=>Array.isArray(S.cfg.repartidores)?S.cfg.repartidores:[];
 const USERS=()=>Array.isArray(S.cfg.usuarios)?S.cfg.usuarios:REPS().map(r=>({...r,perfil:'reparto'}));
@@ -1609,46 +1597,26 @@ function historialHTML(){if(typeof db!=='undefined'&&db&&Date.now()-HISTts>60000
  return t+`<p class="mut" style="margin-top:-6px">${esc(HIST.fuente||'Treinta')}. Es una referencia aparte: no suma a la caja, las metas, la deuda ni el stock de la app. Margen = vendido menos costo según Treinta.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Mes</th><th>Días con venta</th><th>Ventas</th><th>Vendido</th><th>Costo</th><th>Margen</th>${TP.map(([,n])=>`<th>Cajones ${n}</th>`).join('')}</tr></thead><tbody>${ms.map(([mm,v])=>{const vv=+v.vendido||0,cc=+v.costo||0,mg=vv-cc;return `<tr><td data-l="Mes"><b>${esc(nom(mm))}</b><div style="height:5px;border-radius:3px;background:var(--acc,#30a46c);width:${Math.round(vv/mx*100)}%;margin-top:3px"></div></td><td data-l="Días">${+v.dias||0}</td><td data-l="Ventas">${+v.ventas||0}</td><td data-l="Vendido">${money(vv)}<div class="mut" style="font-size:12px">${v.dias?money(vv/v.dias)+' por día':''}</div></td><td data-l="Costo">${money(cc)}</td><td data-l="Margen" class="${mg>=0?'okc':'red'}"><b>${money(mg)}</b> <span class="mut">${vv?Math.round(mg/vv*100)+'%':''}</span></td>${TP.map(([k,n])=>`<td data-l="${n}">${num(+(v.cajones||{})[k]||0,1)}</td>`).join('')}</tr>`}).join('')}</tbody>
  <tfoot><tr><td><b>Total</b></td><td>${tot.d}</td><td>${tot.n}</td><td><b>${money(tot.v)}</b></td><td>${money(tot.c)}</td><td><b>${money(tot.v-tot.c)}</b> <span class="mut">${tot.v?Math.round((tot.v-tot.c)/tot.v*100)+'%':''}</span></td>${TP.map(([k])=>`<td>${num(ms.reduce((a,[,v])=>a+(+(v.cajones||{})[k]||0),0),0)}</td>`).join('')}</tr></tfoot></table></div>`}
-// ---------- Gastos y camionetas ----------
-// Colección gastos {fecha, tipo camioneta|negocio, cat, camioneta, km, monto, medio, prov, nota, proxKm, proxFecha, por, ts}.
-// No toca la caja: si se pagó con efectivo del reparto, el mismo monto va en el cierre de caja de ese día.
+// ---------- Gastos extra y mantenimiento (en Finanzas) ----------
+// Colección gastos {fecha, nota (qué fue), monto, camioneta?, por, ts}. GDL 30/12: bien simple, fecha + qué fue + monto.
+// Si el texto nombra una camioneta, queda asociado a ella. Si además dice aceite o service, el próximo se estima a 6 meses.
+// No toca la caja.
 var GA=null,GAsub=false;
-var GCAT={camioneta:[['aceite','Cambio de aceite y filtros'],['service','Service completo'],['cubiertas','Cubiertas'],['frenos','Frenos'],['reparacion','Reparación o taller'],['combustible','Combustible'],['lavado','Lavado'],['seguro','Seguro'],['patente','Patente, VTV o multas'],['otro-cam','Otro de la camioneta']],
- negocio:[['alquiler','Alquiler'],['servicios','Luz, agua, gas o internet'],['insumos','Insumos y limpieza'],['envases','Maples, cajas y bolsas'],['sueldos','Sueldos y adelantos'],['impuestos','Impuestos y contadora'],['mantenimiento','Arreglos del local'],['otro','Otro']]};
-var GMED={caja:'Efectivo de la caja del reparto',efectivo:'Efectivo aparte',transferencia:'Transferencia',tarjeta:'Tarjeta',cuenta:'Cuenta corriente','sin-dato':'A confirmar'};
-function gaTipo(){return document.querySelector('input[name=gaTipo]:checked')?.value||'camioneta'}
-function gaCatNom(x){return (GCAT[x.tipo]||[]).concat(GCAT.camioneta,GCAT.negocio).find(c=>c[0]===x.cat)?.[1]||x.cat||''}
-function gaSync(){const t=gaTipo(),c=$('#gaCat'),cur=c.value;c.innerHTML=GCAT[t].map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');if([...c.options].some(o=>o.value===cur))c.value=cur;
- $('#gaCamW').style.display=t==='camioneta'?'':'none';document.querySelectorAll('.gaCamOnly').forEach(e=>e.style.display=t==='camioneta'?'':'none');
- const m=$('#gaMed').value;$('#gaAyuda').textContent=m==='caja'?'Pagado con plata del reparto: poné el mismo monto en el cierre de caja de ese día ("pagados en efectivo"), así la caja no da diferencia. Acá queda el detalle del gasto.':m==='cuenta'?'Queda anotado como deuda con el proveedor.':''}
-function renderGastos(){const sec=$('#gaCam');if(!sec||typeof db==='undefined'||!db)return;if(USER&&!tiene('direccion')&&!tiene('ventas'))return;
- if(!GAsub){GAsub=true;db.collection('gastos').onSnapshot(s=>{GA=s.docs.map(d=>({...d.data(),id:d.id}));renderGastos()},()=>{GA=[];renderGastos()});
-  $('#gaF').value=hoy();gaSync()}
- const cams=CFG().camionetas||[];{const sel=$('#gaCamS'),cur=sel.value;sel.innerHTML=cams.map(c=>`<option>${esc(c)}</option>`).join('');if(cams.includes(cur))sel.value=cur}
- const l=(GA||[]).slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0)),dir=!USER||tiene('direccion'),h=hoy();
- $('#gaProvs').innerHTML=[...new Set(l.map(x=>x.prov).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
- // Estado de cada camioneta: últimos km y próximo service.
- sec.innerHTML=`<h3>Camionetas</h3>${GA==null?'<p class="mut">Leyendo…</p>':`<div class="grid2">${cams.map(c=>{const g=l.filter(x=>x.tipo==='camioneta'&&x.camioneta===c),km=Math.max(0,...g.map(x=>+x.km||0)),sv=g.find(x=>['aceite','service'].includes(x.cat)),
-   pk=sv&&+sv.proxKm?(+sv.proxKm<=(+sv.km||0)?(+sv.km||0)+ +sv.proxKm:+sv.proxKm):0,pf=sv?.proxFecha||'',faltaKm=pk&&km?pk-km:null,faltaD=pf?diff(h,pf):null,
-   rojo=(faltaKm!=null&&faltaKm<=0)||(faltaD!=null&&faltaD<=0),ama=!rojo&&((faltaKm!=null&&faltaKm<=1000)||(faltaD!=null&&faltaD<=15));
-   return `<div class="box" style="border-color:${rojo?'var(--red)':ama?'#e5a50a':'var(--line,#ddd)'}"><h3 style="margin:0">🚚 ${esc(c)}</h3><p style="margin:4px 0">${km?`Últimos km cargados: <b>${num(km)}</b>`:'<span class="mut">Sin kilómetros cargados</span>'}</p>
-   <p style="margin:4px 0">${sv?`Último ${esc(gaCatNom(sv).toLowerCase())}: <b>${esc(fmtD(sv.fecha))}</b>${sv.km?' a los '+num(+sv.km)+' km':''}`:'<span class="mut">Sin service cargado</span>'}</p>
-   ${pk||pf?`<p style="margin:4px 0" class="${rojo?'red':''}"><b>${rojo?'⚠ Service vencido':ama?'Se acerca el service':'Próximo service'}</b>: ${pk?num(pk)+' km'+(faltaKm!=null?` (faltan ${num(Math.max(0,faltaKm))})`:''):''}${pk&&pf?' o ':''}${pf?esc(fmtD(pf))+(sv.proxEst?' (estimado: 6 meses, unos 10.000 km)':'')+(faltaD!=null?` (${faltaD<=0?'ya pasó':'en '+faltaD+' días'})`:''):''}</p><p class="mut" style="margin:0;font-size:12px">Avisa con lo que llegue primero: los kilómetros o la fecha.</p>`:''}
-   ${dir?`<p class="mut" style="margin:4px 0">Gastado en los últimos 90 días: ${money(g.filter(x=>x.fecha>=addDays(h,-90)).reduce((a,x)=>a+(+x.monto||0),0))}</p>`:''}</div>`}).join('')}</div>`}`;
- // Resumen del mes: solo Dirección.
- const r=$('#gaRes');if(!dir){r.style.display='none'}else{r.style.display='';const mes=h.slice(0,7),lm=l.filter(x=>(x.fecha||'').startsWith(mes)),tot=lm.reduce((a,x)=>a+(+x.monto||0),0),porC={},porM={};
-  for(const x of lm){const k=gaCatNom(x);porC[k]=(porC[k]||0)+(+x.monto||0);porM[x.medio]=(porM[x.medio]||0)+(+x.monto||0)}
-  r.innerHTML=`<h3>Gastos de este mes · ${money(tot)} <span class="mut" style="font-size:14px;font-weight:400">· solo Dirección</span></h3>${lm.length?`<div class="grid2"><div>${bars(Object.entries(porC).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,money(v)]),'b')}</div><div>${bars(Object.entries(porM).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[GMED[k]||k,v,money(v)]),'g')}</div></div>`:'<p class="mut">Todavía no hay gastos este mes.</p>'}`}
- // Lista: Dirección ve todo; ventas ve lo que cargó en los últimos 60 días.
- const ver=l.filter(x=>dir||(x.por===USER?.nombre&&x.fecha>=addDays(h,-60)));
- $('#gaList').innerHTML=`<h3>${dir?'Todos los gastos':'Lo que cargaste'}</h3>${ver.length?`<div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Qué fue</th><th>Camioneta</th><th>Km</th><th>Monto</th><th>Cómo se pagó</th><th>Proveedor</th><th>Detalle</th><th>Cargó</th>${dir?'<th></th>':''}</tr></thead><tbody>${ver.slice(0,200).map(x=>`<tr><td data-l="Fecha">${esc(fmtD(x.fecha))}</td><td data-l="Qué fue"><b>${esc(gaCatNom(x))}</b></td><td data-l="Camioneta">${esc(x.camioneta||'—')}</td><td data-l="Km">${x.km?num(+x.km):'—'}</td><td data-l="Monto"><b>${money(x.monto)}</b></td><td data-l="Pago">${esc(GMED[x.medio]||x.medio||'')}</td><td data-l="Proveedor">${esc(x.prov||'')}</td><td data-l="Detalle">${esc(x.nota||'')}</td><td data-l="Cargó" class="mut">${esc(x.por||'')}</td>${dir?`<td><button class="btn sec" data-gadel="${esc(x.id)}">✕</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="mut">Todavía no hay gastos cargados.</p>'}`}
-document.addEventListener('change',e=>{if(e.target.name==='gaTipo'||e.target.id==='gaMed')gaSync()});
-document.addEventListener('submit',async e=>{if(e.target.id!=='fGa')return;e.preventDefault();const t=gaTipo(),m=+$('#gaM').value||0;if(!m){$('#gaMsg').textContent='Poné el monto.';return}
- const d={tipo:t,fecha:$('#gaF').value||hoy(),cat:$('#gaCat').value,monto:m,medio:$('#gaMed').value,prov:$('#gaProv').value.trim(),nota:$('#gaN').value.trim(),por:USER?.nombre||'',ts:Date.now()};
- if(t==='camioneta'){d.camioneta=$('#gaCamS').value;d.km=+$('#gaKm').value||0;d.proxKm=+$('#gaPk').value||0;d.proxFecha=$('#gaPf').value||'';
-  // Sin dato del próximo service: se estima a 6 meses (unos 10.000 km a ~1.600 km por mes). Queda marcado como estimado.
-  if(['aceite','service'].includes(d.cat)&&!d.proxKm&&!d.proxFecha){d.proxFecha=addDays(d.fecha,182);d.proxEst=true}}
- try{await db.collection('gastos').add(d);['#gaM','#gaProv','#gaN','#gaKm','#gaPk','#gaPf'].forEach(q=>$(q).value='');$('#gaMsg').textContent='Gasto guardado: '+money(m)+(d.medio==='caja'?'. Acordate de ponerlo también en el cierre de caja de ese día.':'.')}catch(err){$('#gaMsg').textContent=errTxt(err)}});
+var GSUG=['Aceite y filtro','Service','Cubiertas','Frenos','Taller','Lavado','Seguro','Patente o VTV','Arreglo del local','Insumos y limpieza','Luz, agua, gas o internet'];
+function gaQue(x){return x.nota||({aceite:'Cambio de aceite y filtros',service:'Service'}[x.cat])||x.cat||''}
+function renderGastos(){const box=$('#gaBox');if(!box||typeof db==='undefined'||!db)return;if(USER&&!tiene('direccion')&&!tiene('ventas')){box.style.display='none';return}
+ if(!GAsub){GAsub=true;db.collection('gastos').onSnapshot(s=>{GA=s.docs.map(d=>({...d.data(),id:d.id}));renderGastos()},()=>{GA=[];renderGastos()});$('#gaF').value=hoy()}
+ const cams=CFG().camionetas||[],l=(GA||[]).slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.ts||0)-(a.ts||0)),dir=!USER||tiene('direccion'),h=hoy();
+ $('#gaSug').innerHTML=[...new Set(GSUG.concat(cams.flatMap(c=>['Aceite y filtro de la '+c,'Service de la '+c])))].map(x=>`<option value="${esc(x)}">`).join('');
+ const ver=l.filter(x=>dir||(x.por===USER?.nombre&&x.fecha>=addDays(h,-60))),mes=h.slice(0,7),tot=ver.filter(x=>(x.fecha||'').startsWith(mes)).reduce((a,x)=>a+(+x.monto||0),0);
+ // Próximo service por camioneta, en una línea.
+ const sv=cams.map(c=>{const g=l.find(x=>x.camioneta===c&&x.proxFecha);return g?`${esc(c)}: ${esc(fmtD(g.proxFecha))}${g.proxEst?' (estimado)':''}`:''}).filter(Boolean);
+ $('#gaList').innerHTML=(GA==null?'<p class="mut">Leyendo…</p>':'')+(dir?`<p style="margin:0 0 6px"><b>Este mes: ${money(tot)}</b></p>`:'')+(sv.length?`<p class="mut" style="margin:0 0 6px">Próximo service · ${sv.join(' · ')}</p>`:'')+
+  (ver.length?`<div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Qué fue</th><th>Monto</th><th>Cargó</th>${dir?'<th></th>':''}</tr></thead><tbody>${ver.slice(0,100).map(x=>`<tr><td data-l="Fecha">${esc(fmtD(x.fecha))}</td><td data-l="Qué fue"><b>${esc(gaQue(x))}</b></td><td data-l="Monto"><b>${money(x.monto)}</b></td><td data-l="Cargó" class="mut">${esc(x.por||'')}</td>${dir?`<td><button class="btn sec" data-gadel="${esc(x.id)}">✕</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:(GA==null?'':'<p class="mut">Todavía no hay gastos cargados.</p>'))}
+document.addEventListener('submit',async e=>{if(e.target.id!=='fGa')return;e.preventDefault();const m=+$('#gaM').value||0,n=$('#gaN').value.trim();if(!n||!m){$('#gaMsg').textContent='Poné qué fue y el monto.';return}
+ const d={fecha:$('#gaF').value||hoy(),nota:n,monto:m,por:USER?.nombre||'',ts:Date.now()},low=normB(n),cam=(CFG().camionetas||[]).find(c=>low.includes(normB(c)));
+ if(cam){d.tipo='camioneta';d.camioneta=cam;if(/aceite|service/.test(low)){d.cat=/aceite/.test(low)?'aceite':'service';d.proxFecha=addDays(d.fecha,182);d.proxEst=true}}else d.tipo='negocio';
+ try{await db.collection('gastos').add(d);$('#gaM').value='';$('#gaN').value='';$('#gaMsg').textContent='Gasto guardado: '+money(m)+'.'}catch(err){$('#gaMsg').textContent=errTxt(err)}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-gadel]');if(!b)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='¿Borrar?';return}try{await db.doc('gastos/'+b.dataset.gadel).delete()}catch(err){note(errTxt(err))}});
 function reventasHTML(){const h=hoy(),l=S.mov.filter(x=>x.tipo==='reventa'&&x.fecha>=addDays(h,-30)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
  return `<h3>Ventas adicionales de reventa</h3><p class="mut" style="margin-top:-6px">Cosas que se compran y se venden aparte (por ejemplo, pistolitas de agua). Cargá los importes sin IVA, porque ya está descontado. Suman a la venta y a la ganancia del día y a las dos metas, pero no a la caja ni a la deuda de clientes.</p>
