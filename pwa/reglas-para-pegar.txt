@@ -36,6 +36,12 @@ service cloud.firestore {
           || (id == 'avisos' && request.resource.data.keys().hasOnly(['leido', 'dudas', 'avisos', 'por', 'escrito'])))
         && (admin() || robot());
     }
+    // Gastos (camionetas y negocio): los cargan Dirección y ventas; corregir y borrar, solo Dirección.
+    match /gastos/{id} {
+      allow read: if es(['direccion', 'ventas']);
+      allow create: if nuevo().monto is number && nuevo().monto > 0 && (admin() || (es(['ventas']) && nuevo().por == me().nombre));
+      allow update, delete: if admin();
+    }
     // Ventas viejas (Treinta): referencia solo para Dirección.
     match /historial/{id} {
       allow read, write: if admin();
