@@ -29,3 +29,12 @@ Para armar: `npm i firebase esbuild` en esta carpeta (o `LC_NODE_DIR=<carpeta co
 Alta de dirección y carga de 99 documentos; un usuario no fundador no puede darse de alta; PIN incorrecto rechazado;
 alta de Nico, Mili y Nico (tío) desde Ajustes; Nico ve solo Inicio y Reparto con sus 41 clientes y registra una entrega;
 Nico no puede cambiar precios, configuración, caja ni cargar movimientos a nombre de otro; Mili carga una venta del local y no cambia precios.
+
+## Cargar con foto (`#foto`, perfil ventas)
+La app manda la foto a `lector/Code.gs`, un programa de Google Apps Script en la cuenta de GDL. El programa controla el usuario contra Firestore,
+guarda la foto en Drive (carpeta "Las Catalinas - Fotos de listas y tickets"), la lee con Gemini y devuelve los datos. Recién cuando la persona
+toca "Cargar" se escriben los pedidos o los ingresos de stock, con su propio usuario.
+1. Crear un proyecto en script.google.com con `Code.gs` y `appsscript.json`, y correr `preparar` una vez para dar los permisos.
+2. Propiedades del script: `GEMINI_KEY` (no va nunca al repositorio). Opcionales: `MODELO` y `TOPE_DIA` (150 fotos).
+3. Implementar como aplicación web (ejecuta como el dueño, acceso de cualquier persona) y guardar la dirección `/exec` en `config/general.fotoUrl`.
+4. Publicar hosting y después las reglas: ventas necesita permiso para cargar ingresos con origen `foto`.

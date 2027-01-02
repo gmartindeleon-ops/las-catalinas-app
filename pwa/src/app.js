@@ -68,7 +68,7 @@ onAuthStateChanged(auth,async u=>{
  window.setUser?.({nombre:d.nombre,perfil:d.perfil,perfiles:Array.isArray(d.perfiles)&&d.perfiles.length?d.perfiles:[d.perfil],camioneta:d.camioneta||''});
  if(!listo){listo=true;window.__lcReadyR?.(api)}
 });
-window.LC_AUTH={salir:async()=>{try{localStorage.removeItem('lc_user')}catch(e){}await signOut(auth)}};
+window.LC_AUTH={salir:async()=>{try{localStorage.removeItem('lc_user')}catch(e){}await signOut(auth)},token:async()=>auth.currentUser?await auth.currentUser.getIdToken():''};
 
 /* ---------- usuarios (solo dirección, dentro de Ajustes) ---------- */
 const PERFILES=[['direccion','Dirección'],['ventas','Toma de pedidos y local'],['carga','Armado de carga'],['deposito','Depósito y despacho'],['reparto','Reparto'],['robot','Robot de Excel (solo escribe las deudas del Excel)']];
