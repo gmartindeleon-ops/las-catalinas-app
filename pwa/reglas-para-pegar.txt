@@ -109,6 +109,10 @@ service cloud.firestore {
     match /stockmov/{id} {
       allow read: if staff();
       allow create: if es(['direccion', 'deposito']) || (es(['reparto']) && nuevo().tipo == 'merma');
+      // Ventas (Mili) carga compras a proveedores desde la foto del ticket: solo suma stock, con su nombre y su costo.
+      allow create: if es(['ventas']) && nuevo().tipo == 'ingreso' && nuevo().origen == 'foto' && nuevo().por == me().nombre
+        && nuevo().base is number && nuevo().base > 0 && nuevo().costoU is number && nuevo().costoU > 0
+        && nuevo().proveedor is string && nuevo().proveedor.size() > 0;
       allow update, delete: if es(['direccion', 'deposito']);
     }
     match /despachos/{id} {
