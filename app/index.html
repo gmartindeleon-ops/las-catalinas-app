@@ -1072,7 +1072,9 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
  if(pf==='direccion'&&typeof renderAgenda==='function'){if(agV&&agEd?.box==='inAg')$('#inAg').replaceWith(agV);renderAgenda($('#inAg'))}}
 let rAll=[];
 async function moverParada(id,d){const l=[...rAll],i=l.findIndex(c=>c.id===id),j=i+d;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];
- try{for(let k=0;k<l.length;k++)if(l[k].orden!==k+1)await db.doc('clientes/'+l[k].id).update({orden:k+1})}catch(err){note(errTxt(err))}}
+ const f=$('#rFecha')?.value||hoy();
+ try{for(let k=0;k<l.length;k++){if(l[k].orden!==k+1)await db.doc('clientes/'+l[k].id).update({orden:k+1});
+  for(const p of S.ped.filter(p=>p.fecha===f&&p.clienteId===l[k].id&&p.orden!=null&&p.orden!==k+1))try{await db.doc('pedidos/'+p.id).update({orden:k+1})}catch(e){}}}catch(err){note(errTxt(err))}}
 $('#rList').addEventListener('click',e=>{const t=e.target.closest('[data-mv]');if(t)moverParada(t.dataset.cid,+t.dataset.mv)});
 function renderReparto(){{const el=$('#repMov'),f=$('#rFecha')?.value||hoy();if(el&&typeof movilesDe==='function'){const l=movilesDe(f).filter(m=>m.r==='cho');
  el.innerHTML=l.length?`<div class="box" style="margin-bottom:12px${l.some(m=>!m.rec&&f>m.due)?';border-color:var(--red)':''}"><h3 style="margin:0 0 6px">Tareas del día</h3>${l.map(m=>`<label style="display:flex;gap:10px;align-items:center;font-size:17px"><input type="checkbox" data-mov="${m.id}" data-due="${m.due}" ${m.rec?'checked':''} style="width:24px;height:24px">${esc(m.t)}${!m.rec&&f>m.due?` <span class="red" style="font-size:13px">pendiente desde el ${esc(DIASN[m.dia])}</span>`:''}</label>`).join('')}</div>`:''}}
@@ -1088,7 +1090,9 @@ function renderReparto(){{const el=$('#repMov'),f=$('#rFecha')?.value||hoy();if(
  const mvd=S.mov.filter(x=>x.fecha===f&&x.canal!=='local'),by={};for(const x of mvd)(by[x.clienteId]=by[x.clienteId]||[]).push(x);
  const ids=[...peds.map(p=>p.clienteId),...sinPed.map(c=>c.id)];
  const extra=[...new Set(mvd.filter(x=>!rep||x.repartidor===rep).map(x=>x.clienteId))].filter(id=>!ids.includes(id));
- const all=[...new Set([...ids,...extra])].map(cliById).filter(Boolean).sort((a,b)=>((a.orden??999)-(b.orden??999))||(a.nombre||'').localeCompare(b.nombre||''));
+ // El pedido puede traer su propio orden del recorrido de ese día (planilla); si no, vale el orden del cliente.
+ const oPed={};for(const p of peds)if(p.orden!=null)oPed[p.clienteId]=+p.orden;const ordOf=c=>oPed[c.id]??c.orden??999;
+ const all=[...new Set([...ids,...extra])].map(cliById).filter(Boolean).sort((a,b)=>(ordOf(a)-ordOf(b))||(a.nombre||'').localeCompare(b.nombre||''));
  const pend=all.filter(c=>!by[c.id]&&(peds.some(p=>p.clienteId===c.id))&&c.direccion);
  const hechos=all.filter(c=>by[c.id]).length,mine=mvd.filter(x=>!rep||x.repartidor===rep);
  const ef=mine.filter(x=>x.medio==='efectivo').reduce((s,x)=>s+(+x.cobrado||0),0);
