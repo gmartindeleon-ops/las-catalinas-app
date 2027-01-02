@@ -216,7 +216,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 /* ---------- vista simple de Matías (estilo Treinta): todo cuelga de .t30, nadie más la ve ---------- */
 #t30,#nav30{display:none}
 :root.t30{color-scheme:light;--bg:#fff;--ink:#1e2a33;--mut:#66727c;--line:#e1e5e9;--card:#fff;--y:#ffca18;--band:#ffca18;--ok:#0a8f4e;--red:#c8322b;--blue:#1f5fd6}
-.t30 body{background:#f3f4f6;font-family:Nunito,Figtree,system-ui,sans-serif}
+.t30 body{background:#fafafa;font-family:Nunito,Figtree,system-ui,sans-serif}
 .t30 #nav,.t30 #uBar,.t30 footer,.t30 .brand small{display:none!important}
 .t30 #nav30{display:flex}
 .t30 header{background:var(--y);color:var(--ink);padding:10px 16px;border-bottom:0;position:sticky;top:0;z-index:5}
@@ -255,7 +255,13 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 .t3p{justify-self:start;font-size:13px;font-weight:800;border-radius:20px;padding:2px 10px;background:#dff6ea;color:#0a6e3d}.t3p.r{background:#fde3e1;color:#a3241e}.t3p.y{background:#fff3c4;color:#6b5200}
 .t3tabs{display:flex;gap:4px;border-bottom:2px solid var(--line)}
 .t30 .t3tabs button{flex:1;border:0;background:none;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mut);padding:8px 4px}
-.t30 .t3tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--y)}
+.t30 .t3tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.t3seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;background:#fff;padding:4px}.t3seg>*{display:grid;place-items:center;min-height:42px;border-radius:9px;text-decoration:none;color:var(--mut)!important}.t3seg .on{background:var(--ink);color:#fff!important;font-weight:800}
+.t30 .verde,.t30 main a.verde{background:#dff6ea;border-color:#0a8f4e;color:#0a6e3d}.t30 .rojo:not(.sem),.t30 main a.rojo{background:#fde3e1;border-color:#c8322b;color:#a3241e}
+.t3chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}.t30 .t3chips button{flex:none;min-height:40px;padding:6px 14px;font-size:14px;border:1.5px solid #c3cad1}.t30 .t3chips button[aria-pressed=true]{background:#ffd84d;border-color:#ffd84d}
+.t3k .ic{grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}.t3k .ic>i{grid-row:1/3;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#dff6ea}.t3k .ic>i.r{background:#fde3e1}.t3k .ic>small{grid-column:1/-1}.t3k .ic svg{width:24px;height:24px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:899px){.t3k .ic:not(.w){grid-template-columns:1fr}.t3k .ic:not(.w)>i{grid-row:auto;width:38px;height:38px}}
+#nav30 .d,#nav30 p{display:none}
 .t3l{display:grid}.t3l>*{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .t30 .t3l>button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-weight:600;justify-content:stretch}
 .t3l>:last-child{border-bottom:0!important}.t3l small{display:block;color:var(--mut);font-size:13px;font-weight:600}.t3l b{font-weight:800}
@@ -265,10 +271,9 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 .t3in{color:var(--ok);font-weight:800}.t3out{color:var(--red);font-weight:800}
 .t3pos{display:grid;gap:14px}
 .t3cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start}
-.t3cat>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:6px;align-content:start}
-.t3cat .t3f{width:100%;height:96px;font-size:44px}.t3cat strong{font-size:15px;line-height:1.2}
-.t30 .t3cat button{min-height:44px;padding:6px 8px;font-size:14px;justify-content:space-between}
-.t30 .t3cat button.en{background:#fff3c4}
+.t30 .t3cat button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:6px;align-content:start;justify-items:center;text-align:center;font-weight:600;font-size:14px;line-height:1.25;position:relative}
+.t3cat .t3f{width:100%;height:110px;object-fit:contain;background:none;font-size:56px}.t3cat b{font-size:17px;font-weight:800}.t3cat .t3p{justify-self:center}
+.t30 .t3cat button.en{border:2px solid var(--ink);padding:9px}.t3cat .n{position:absolute;top:8px;right:8px;min-width:28px;height:28px;border-radius:14px;padding:0 7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800}
 #t3Cart{display:none}
 .t3bar{position:fixed;inset:auto 12px calc(78px + env(safe-area-inset-bottom)) 12px;z-index:15}
 .t30 .t3bar{min-height:56px;display:flex;justify-content:space-between;font-size:17px;box-shadow:0 6px 20px #0003}.t30 .t3bar[hidden]{display:none}
@@ -278,9 +283,11 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 .t3det{display:grid;gap:8px}.t3det div{display:flex;justify-content:space-between;gap:10px}
 .t30 .t3w{width:100%;min-height:52px}
 @media(min-width:900px){
- .t30 header{padding-left:236px}
- .t30 #nav30{inset:0 auto 0 0;width:216px;flex-direction:column;gap:4px;padding:84px 12px 12px;border-top:0;border-right:1px solid var(--line);z-index:4}
- .t30 #nav30 a{flex:none;display:flex;gap:12px;font-size:16px;padding:12px}
+ .t30 header{position:fixed;inset:0 auto auto 0;width:216px;z-index:6;background:#fff;padding:18px 16px 12px;border-right:1px solid var(--line)}
+ .t30 #nav30{inset:0 auto 0 0;width:216px;flex-direction:column;gap:2px;padding:84px 12px 12px;border-top:0;border-right:1px solid var(--line);z-index:4;overflow-y:auto}
+ .t30 #nav30 p{display:block;margin:6px 4px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase}
+ .t30 #nav30 a,.t30 #nav30 a.d{flex:none;display:flex;gap:12px;font-size:15px;letter-spacing:0;padding:9px 12px;border-radius:6px;color:#3b4a56}
+ .t30 #nav30 a.on{background:#fff0c2;color:var(--ink);box-shadow:-12px 0 0 #fff,-16px 0 0 var(--y)}.t30 #nav30 svg{width:20px;height:20px}
  .t30 main{margin-left:216px;max-width:1060px;padding-bottom:40px}
  .t3k{grid-template-columns:repeat(3,1fr)}.t3k .w{grid-column:auto}
  .t30 .t3bar{display:none}.t3pos{grid-template-columns:minmax(0,1fr) 340px;align-items:start}
@@ -315,11 +322,11 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
 
 <section data-v="t30" id="t30">
  <div class="t3v" data-t3="inicio" id="t3Ini"></div>
- <div class="t3v" data-t3="vender"><h2>Nueva venta</h2><div class="t3pos"><div style="display:grid;gap:12px"><input id="t3VBus" type="search" placeholder="Buscar producto" aria-label="Buscar producto"><div class="t3cat" id="t3Cat"></div></div><aside id="t3Cart" aria-label="Canasta"></aside></div><button type="button" class="pri t3bar" id="t3Bar" hidden></button></div>
+ <div class="t3v" data-t3="vender"><h2>Nueva venta</h2><div class="t3pos"><div style="display:grid;gap:12px"><input id="t3VBus" type="search" placeholder="Buscar productos" aria-label="Buscar productos"><div class="t3chips" id="t3VCat"></div><div class="t3cat" id="t3Cat"></div></div><aside id="t3Cart" aria-label="Canasta"></aside></div><button type="button" class="pri t3bar" id="t3Bar" hidden></button></div>
  <div class="t3v" data-t3="movimientos" id="t3Mov"></div>
- <div class="t3v" data-t3="deudas"><div id="t3DTot"></div><input id="t3DBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><div class="t3c"><div class="t3l" id="t3DList"></div></div></div>
+ <div class="t3v" data-t3="deudas"><h2>Deudas</h2><div id="t3DTot"></div><input id="t3DBus" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><div class="t3c"><div class="t3l" id="t3DList"></div></div></div>
  <div class="t3v" data-t3="deuda" id="t3Deu"></div>
- <div class="t3v" data-t3="inventario"><div style="display:flex;gap:10px"><button type="button" class="pri" data-t3a="compra" style="flex:1">Registrar compra</button><button type="button" data-t3a="producto">+ Producto</button></div><div id="t3ITot"></div><input id="t3IBus" type="search" placeholder="Buscar producto" aria-label="Buscar producto"><div class="t3c"><div class="t3l" id="t3IList"></div></div></div>
+ <div class="t3v" data-t3="inventario"><h2>Inventario</h2><div style="display:flex;gap:10px"><button type="button" class="pri" data-t3a="compra" style="flex:1">Registrar compra</button><button type="button" data-t3a="producto">+ Producto</button></div><div id="t3ITot"></div><input id="t3IBus" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre"><div class="t3chips" id="t3ICat"></div><div class="t3c"><div class="t3l" id="t3IList"></div></div></div>
  <div class="t3v" data-t3="estadisticas" id="t3Est"></div>
  <div class="t3v" data-t3="semana"><div class="box agBox" id="t3Sem"></div></div>
  <div class="t3v" data-t3="mas" id="t3Mas"></div>
@@ -1892,7 +1899,7 @@ function tema30(){const on=es30();document.documentElement.classList.toggle('t30
 function v30(){return (location.hash||'#inicio').slice(1).split('/')[0]||'inicio'}
 // true si la pantalla es de la vista simple; las de siempre (reparto, pedidos…) las muestra route().
 function route30(){if(!es30())return false;const v=v30(),sec=document.querySelector(`.t3v[data-t3="${CSS.escape(v)}"]`),vieja=!sec&&VIEWS.includes(v);
- document.querySelectorAll('#nav30 a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v||(a.hash==='#deudas'&&v==='deuda')||(a.hash==='#mas'&&(vieja||['semana','estadisticas'].includes(v)))));
+ document.querySelectorAll('#nav30 a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v||(a.hash==='#deudas'&&v==='deuda')||(a.hash==='#mas'&&(vieja||['semana','estadisticas'].includes(v))&&!(innerWidth>=900&&document.querySelector(`#nav30 a[href="#${CSS.escape(v)}"]`)))));
  document.getElementById('t3Cart').classList.remove('open');if(vieja)return false;
  document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v==='t30'));
  document.querySelectorAll('.t3v').forEach(x=>x.classList.toggle('on',x.dataset.t3===(sec?v:'inicio')));
@@ -1920,16 +1927,19 @@ function mas30(){$('#t3Mas').innerHTML=`<div class="t3c"><h3>Tu día</h3><div cl
 /* vender */
 function precio30(k){const l=T30.cart[k],p=proById(l.id);return l.precio??precioU(p,cliById(T30.cli)||null,l.u,true,l.q)}
 function items30(){return Object.keys(T30.cart).map(k=>{const l=T30.cart[k],p=proById(l.id);return p&&l.q>0?{productoId:p.id,nombre:p.nombre,extra:!esHuevo(p),unidad:l.u,cant:l.q,base:l.q*fac(p,l.u),precio:precio30(k)}:null}).filter(Boolean)}
-function vender30(){const q=normB($('#t3VBus').value.trim()),{m}=stocks(),c=cliById(T30.cli)||null;
+function chips30(el,l,v,d){$(el).innerHTML=l.map(([k,t])=>`<button type="button" aria-pressed="${v===k}" data-${d}="${k}">${t}</button>`).join('')}
+function vender30(){const q=normB($('#t3VBus').value.trim()),{m}=stocks(),c=cliById(T30.cli)||null,ca=T30.cat;
+ chips30('#t3VCat',[['','Todos'],['maple','Huevos por maple'],['cajon','Huevos x cajón'],['extra','Extra']],ca,'t3vc');
  const l=S.pro.filter(p=>p.estado!=='inactivo'&&(!q||normB(p.nombre).includes(q))).sort((a,b)=>esHuevo(b)-esHuevo(a)||(a.nombre||'').localeCompare(b.nombre||''));
- const bt=(p,u,t)=>{const k=p.id+'|'+u,n=T30.cart[k]?.q,pr=precioU(p,c,u,true,1);return `<button type="button" class="${n?'en':''}" data-t3add="${esc(k)}"><span>${t}${n?' · '+num(n,1):''}</span><b>${pr?money(pr):'sin precio'}</b></button>`};
- $('#t3Cat').innerHTML=l.map(p=>`<div>${foto30(p)}<strong>${esc(p.nombre)}</strong><span class="t3p ${m[p.id]>0?'':'r'}">${m[p.id]>0?esc(stockTxt(p,m[p.id]))+' disp.':'Sin stock'}</span>${esHuevo(p)?bt(p,'maple','Maple')+bt(p,'medio','½ cajón')+bt(p,'cajon','Cajón'):bt(p,'u','Agregar')}</div>`).join('')||'<p class="mut">No hay productos con ese nombre.</p>';cart30()}
+ const cs=l.flatMap(p=>esHuevo(p)?[['maple','maple',1],['cajon','cajón',12],['medio','medio cajón',6]].map(([u,t,f])=>({p,u,t,f})):[{p,u:'u',t:'',f:1}]).filter(x=>!ca||(ca==='extra'?x.u==='u':ca==='maple'?x.u==='maple':x.u==='cajon'||x.u==='medio'));
+ if(!ca)cs.sort((a,b)=>({maple:0,cajon:1,medio:2,u:3}[a.u]-{maple:0,cajon:1,medio:2,u:3}[b.u]));
+ $('#t3Cat').innerHTML=cs.map(({p,u,t,f})=>{const k=p.id+'|'+u,n=T30.cart[k]?.q,pr=precioU(p,c,u,true,1),d=Math.floor((m[p.id]||0)/f);return `<button type="button" class="${n?'en':''}" data-t3add="${esc(k)}">${n?`<span class="n">${num(n,1)}</span>`:''}${foto30(p)}<b>${pr?money(pr):'Sin precio'}</b><span>${esc(p.nombre)}${t?' - '+t:''}</span><span class="t3p ${d>0?'':'r'}">${num(d)} disponibles</span></button>`}).join('')||'<p class="mut">No hay productos con ese nombre.</p>';cart30()}
 function cart30(){const el=$('#t3Cart'),it=items30(),n=it.length,tot=sumL(it);
- $('#t3Bar').hidden=!n;$('#t3Bar').innerHTML=`<span>Canasta · ${n} ${n===1?'producto':'productos'}</span><b>${money(tot)} ›</b>`;
+ $('#t3Bar').hidden=!n;$('#t3Bar').innerHTML=`<span>${n} · Continuar</span><b>${money(tot)} ›</b>`;
  if(el.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)&&el.dataset.n===String(n)){tot30();return}el.dataset.n=n;
- if(T30.ok){el.innerHTML=`<div style="text-align:center;display:grid;gap:12px;padding:24px 0"><div style="font-size:56px">✅</div><h2>¡Creaste una venta!</h2><p style="margin:0">${money(T30.ok.total)} · ${esc(T30.ok.clienteNombre)} · ${esc(MED[T30.ok.medio])}</p><button type="button" class="pri t3w" data-t3a="otra">Nueva venta</button><button type="button" class="t3w" data-go="#movimientos">Ver movimientos</button></div>`;return}
+ if(T30.ok){el.innerHTML=`<div style="text-align:center;display:grid;gap:12px;padding:24px 0"><div style="font-size:56px">✅</div><h2>¡Creaste una venta!</h2><p style="margin:0">${money(T30.ok.total)} · ${esc(T30.ok.clienteNombre)} · ${esc(MED[T30.ok.medio])}</p><button type="button" class="pri t3w" data-t3a="otra">Nueva venta</button><button type="button" class="t3w" data-go="#movimientos">Ver balance</button></div>`;return}
  const cl=S.cli.filter(c=>c.estado!=='perdido').sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
- el.innerHTML=`<div class="dh"><h2>Canasta</h2><span class="acts">${n?'<button type="button" data-t3a="vaciar">Vaciar</button>':''}<button type="button" id="t3CartX" data-t3a="cerrar">Volver</button></span></div>${n?`<div>${Object.entries(T30.cart).map(([k,l])=>{const p=proById(l.id);return p?`<div class="t3ci"><b>${esc(p.nombre)}${esHuevo(p)?` <span class="mut">${UN[l.u]}</span>`:''}</b><b data-imp="${esc(k)}"></b><div class="stp"><button type="button" data-t3q="-1" data-k="${esc(k)}" aria-label="Menos">−</button><input type="number" min="0" step="any" inputmode="decimal" data-t3c="${esc(k)}" value="${l.q}" aria-label="Cantidad de ${esc(p.nombre)}"><button type="button" data-t3q="1" data-k="${esc(k)}" aria-label="Más">+</button></div><label>Precio<input type="number" min="0" step="any" inputmode="decimal" data-t3pr="${esc(k)}" value="${Math.round(precio30(k))}"></label></div>`:''}).join('')}</div>
+ el.innerHTML=`<div class="dh"><h2>Productos</h2><span class="acts">${n?'<button type="button" data-t3a="vaciar">Vaciar canasta</button>':''}<button type="button" id="t3CartX" data-t3a="cerrar">Volver</button></span></div>${n?`<div>${Object.entries(T30.cart).map(([k,l])=>{const p=proById(l.id);return p?`<div class="t3ci"><b>${esc(p.nombre)}${esHuevo(p)?` <span class="mut">${UN[l.u]}</span>`:''}</b><b data-imp="${esc(k)}"></b><div class="stp"><button type="button" data-t3q="-1" data-k="${esc(k)}" aria-label="Menos">−</button><input type="number" min="0" step="any" inputmode="decimal" data-t3c="${esc(k)}" value="${l.q}" aria-label="Cantidad de ${esc(p.nombre)}"><button type="button" data-t3q="1" data-k="${esc(k)}" aria-label="Más">+</button></div><label>Precio<input type="number" min="0" step="any" inputmode="decimal" data-t3pr="${esc(k)}" value="${Math.round(precio30(k))}"></label></div>`:''}).join('')}</div>
  <label>Cliente<input list="t3Clis" id="t3CliN" placeholder="Consumidor final" value="${esc(cliById(T30.cli)?.nombre||'')}"><datalist id="t3Clis">${cl.map(c=>`<option value="${esc(c.nombre)}">`).join('')}</datalist></label>
  <div class="seg" role="radiogroup" aria-label="Cómo pagó">${[['efectivo','Efectivo'],['transferencia','Transferencia'],['cuenta','A crédito']].map(([v,t])=>`<label><input type="radio" name="t3M" value="${v}" ${T30.medio===v?'checked':''}><span>${t}</span></label>`).join('')}</div>
  <div class="dh"><span>Total</span><b class="tot" id="t3Tot"></b></div><div id="t3VE" class="red" role="alert"></div><button type="button" class="pri t3w" data-t3a="vender">Crear venta</button>`:'<p class="mut">Tocá los productos para sumarlos a la venta.</p>'}`;tot30()}
@@ -1949,9 +1959,10 @@ function mov30(){const [a,b]=rango30(),ve=ventas30(a,b),ga=gastos30(a,b),V=suma3
  if(t==='egresos')l=ord(ga).map(x=>fila('💸',x.t,cuando(x)+x.d,'-'+money(x.v),'t3out'));
  else if(t==='cobrar')l=ord(ve.filter(r=>r.x.tipo==='entrega'&&(+r.x.total||0)>(+r.x.cobrado||0))).map(r=>fila('⏳',quien(r.x),cuando(r)+pq(r.x),money(r.x.total-(+r.x.cobrado||0)),'t3out'));
  else l=ord([...ve,...cob]).map(r=>r.x.tipo==='cobro'?fila('🤝','Abono de '+quien(r.x),cuando(r)+(MED[r.x.medio]||''),money(r.v),'t3in'):fila('🛒',quien(r.x),cuando(r)+[pq(r.x),r.x.tipo==='entrega'?(+r.x.cobrado>0?MED[r.x.medio]||'':'A crédito'):'',r.x.canal==='local'?'local':r.x.repartidor||''].filter(Boolean).join(' · '),money(r.v),'t3in'));
- $('#t3Mov').innerHTML=`<h2>Movimientos</h2><div class="t3n"><select id="t3Per" aria-label="Período"><option value="d">Diario</option><option value="s">Semanal</option><option value="m">Mensual</option></select><button type="button" data-t3d="-1" aria-label="Anterior">‹</button><b>${esc(nom)}</b><button type="button" data-t3d="1" aria-label="Siguiente" ${b>=hoy()?'disabled':''}>›</button></div>
- <div class="t3k">${tarj30('Balance',`<span class="${V-G>=0?'t3in':'t3out'}" style="font-size:inherit;color:${V-G>=0?'var(--ok)':'var(--red)'}">${money(V-G)}</span>`,'<small class="mut">Ventas menos gastos, sin descontar el costo de la mercadería</small>','w')}${tarj30('Ventas totales',money(V))}${tarj30('Gastos totales',money(G))}</div>
- <div class="t3q" style="grid-template-columns:1fr 1fr"><a class="btn pri" href="#vender">Nueva venta</a><a class="btn" href="#movimientos" data-t3a="gasto">Nuevo gasto</a></div>
+ const pill=(d,c,r)=>`<i class="${r?'r':''}">${svg30(d,c)}</i>`,bi='M3 6h18v12H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5M6 12h.01M18 12h.01';
+ $('#t3Mov').innerHTML=`<h2>Balance</h2><div class="t3seg"><span class="on">Transacciones</span><a href="#caja">Cierres de caja</a></div><div class="t3n"><select id="t3Per" aria-label="Período"><option value="d">Diario</option><option value="s">Semanal</option><option value="m">Mensual</option></select><button type="button" data-t3d="-1" aria-label="Anterior">‹</button><b>${esc(nom)}</b><button type="button" data-t3d="1" aria-label="Siguiente" ${b>=hoy()?'disabled':''}>›</button></div>
+ <div class="t3k"><div class="w ic">${pill('M4 20v-5M10 20v-8M16 20v-6M21 20v-9M4 9l6-4 4 3 6-5','#0a8f4e')}<span>Balance</span><b>${money(V-G)}</b><small class="mut">Ventas menos gastos, sin descontar el costo de la mercadería</small></div><div class="ic">${pill(bi,'#0a8f4e')}<span>Ventas totales</span><b class="t3in">${money(V)}</b></div><div class="ic">${pill(bi,'#c8322b',1)}<span>Gastos totales</span><b class="t3out">${money(G)}</b></div></div>
+ <div class="t3q"><a class="btn verde" href="#vender">Nueva venta</a><a class="btn rojo" href="#movimientos" data-t3a="gasto">Nuevo gasto</a></div>
  <div class="t3c"><div class="t3tabs" role="tablist">${[['ingresos','Ingresos'],['egresos','Egresos'],['cobrar','Por cobrar']].map(([k,n])=>`<button type="button" role="tab" aria-selected="${t===k}" data-t3t="${k}">${n}</button>`).join('')}</div><div class="t3l">${l.join('')||'<p class="mut" style="display:block;margin:0">No hay movimientos en este período.</p>'}</div></div>`;$('#t3Per').value=T30.per}
 /* deudas */
 function ini2(n){return (n||'?').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()}
@@ -1965,11 +1976,12 @@ function deuda30(){let id='';try{id=decodeURIComponent(location.hash.split('/')[
  <button type="button" class="pri t3w" data-t3a="abono" data-id="${esc(id)}">Registrar abono</button>${wa&&s>0?`<a class="btn t3w" href="${esc(wa)}" target="_blank" rel="noopener">Enviar recordatorio de pago</a>`:''}<button type="button" class="t3w" data-t3a="ficha" data-id="${esc(id)}">Ver ficha del cliente</button>
  <div class="t3c"><h3>Movimientos</h3><div class="t3l">${mv.slice(0,40).map(x=>{const q=(+x.total||0)-(+x.cobrado||0);return `<div><span class="t3a" aria-hidden="true">${x.tipo==='cobro'?'🤝':'🛒'}</span><span><b>${x.tipo==='cobro'?'Abono':'Venta de '+money(x.total)}</b><small>${esc(fmtD(x.fecha))}${(x.items||[]).length?' · '+esc(x.items.map(itemTxt).join(', ')):''}</small></span><span class="${x.tipo==='cobro'||q<=0?'t3in':'t3out'}">${x.tipo==='cobro'?money(x.cobrado):q>0?'debe '+money(q):'pagada'}</span></div>`}).join('')||'<p class="mut" style="display:block;margin:0">Sin movimientos en la app.</p>'}</div></div>`}
 /* inventario */
-function inv30(){const {m}=stocks(),act=S.pro.filter(p=>p.estado!=='inactivo'),q=normB($('#t3IBus').value.trim());let ct=0,sc=0;
+function inv30(){const {m}=stocks(),act=S.pro.filter(p=>p.estado!=='inactivo'),ic=T30.icat,q=normB($('#t3IBus').value.trim());let ct=0,sc=0;
  for(const p of act){const b=m[p.id]||0;if(b<=0)continue;const k=costoBaseDe(p);if(k==null)sc++;else ct+=b*k}
  $('#t3ITot').innerHTML=`<div class="t3k" style="grid-template-columns:1fr 1fr">${tarj30('Total de referencias',act.length)}${tarj30('Costo total',money(ct),sc?`<small class="mut">${sc} sin costo cargado</small>`:'')}</div>`;
- $('#t3IList').innerHTML=act.filter(p=>!q||normB(p.nombre).includes(q)).sort((a,b)=>esHuevo(b)-esHuevo(a)||(a.nombre||'').localeCompare(b.nombre||'')).map(p=>{const b=m[p.id]||0,lo=+p.minimo&&b<+p.minimo*(esHuevo(p)?12:1),pr=lista(p,1);
-  return `<button type="button" data-edp="${esc(p.id)}">${foto30(p)}<span><b>${esc(p.nombre)}</b><small>${pr?money(pr)+(esHuevo(p)?' el cajón':''):'Sin precio'}</small></span><span class="t3p ${b<=0?'r':lo?'y':''}">${b>0?esc(stockTxt(p,b)):'Sin stock'}</span></button>`}).join('')||'<p class="mut" style="display:block;margin:0">No hay productos con ese nombre.</p>'}
+ chips30('#t3ICat',[['','Ver todos'],['sin','Sin stock'],['huevo','Huevos'],['extra','Extra']],ic,'t3ic');
+ $('#t3IList').innerHTML=act.filter(p=>(!q||normB(p.nombre).includes(q))&&(!ic||(ic==='sin'?!(m[p.id]>0):esHuevo(p)===(ic==='huevo')))).sort((a,b)=>esHuevo(b)-esHuevo(a)||(a.nombre||'').localeCompare(b.nombre||'')).map(p=>{const b=m[p.id]||0,lo=+p.minimo&&b<+p.minimo*(esHuevo(p)?12:1),pr=lista(p,1);
+  return `<button type="button" data-edp="${esc(p.id)}">${foto30(p)}<span><b>${esc(p.nombre)}</b><small>${pr?'Precio '+money(pr)+(esHuevo(p)?' el cajón':''):'Sin precio'}${+p.costo?' · Costo '+money(+p.costo):''}${pr&&+p.costo?' · '+Math.round((pr-p.costo)/pr*100)+'%':''}</small></span><span class="t3p ${b<=0?'r':lo?'y':''}">${b>0?esc(stockTxt(p,b)):'Sin stock'}</span></button>`}).join('')||'<p class="mut" style="display:block;margin:0">No hay productos con ese nombre.</p>'}
 /* estadísticas */
 function est30(){const n=T30.dias,h=hoy(),a=addDays(h,1-n),a0=addDays(a,-n),b0=addDays(a,-1),pri=S.mov.map(x=>x.fecha).filter(Boolean).sort()[0]||h;
  const gan=(x,y)=>{let g=0,sc=0;for(const r of ventas30(x,y)){if(r.x.tipo==='reventa'){g+=r.v-(+r.x.cant||0)*(+r.x.costo||0);continue}(r.x.items||[]).forEach((i,k)=>{const c=costoLinea(i,r.x.id+':'+k);if(c==null)sc+=impL(i);else g+=impL(i)-c})}return {g,sc}};
@@ -1982,8 +1994,9 @@ function est30(){const n=T30.dias,h=hoy(),a=addDays(h,1-n),a0=addDays(a,-n),b0=a
  <p class="mut" style="margin:0">Ganancias: ventas menos el costo de la mercadería, antes de restar los gastos.</p>
  <div class="t3c"><h3>Lo más vendido</h3>${top(pv)}</div><div class="t3c"><h3>Mejores clientes</h3>${top(cv)}</div><a href="#panel">Ver el panel completo</a>`}
 /* eventos */
-document.addEventListener('click',async e=>{if(!es30())return;const t=e.target.closest?.('[data-t3a],[data-t3add],[data-t3q],[data-t3d],[data-t3t],[data-t3n],#t3Bar');if(!t)return;const k=t.dataset;
+document.addEventListener('click',async e=>{if(!es30())return;const t=e.target.closest?.('[data-t3a],[data-t3add],[data-t3q],[data-t3d],[data-t3t],[data-t3n],[data-t3vc],[data-t3ic],#t3Bar');if(!t)return;const k=t.dataset;
  if(t.id==='t3Bar'){$('#t3Cart').classList.add('open');return}
+ if('t3vc' in k){T30.cat=k.t3vc;vender30();return}if('t3ic' in k){T30.icat=k.t3ic;inv30();return}
  if(k.t3add){T30.ok=null;const [id,u]=k.t3add.split('|'),l=T30.cart[k.t3add];T30.cart[k.t3add]=l?{...l,q:l.q+1}:{id,u,q:1};vender30();return}
  if(k.t3q){const l=T30.cart[k.k];if(!l)return;l.q+=+k.t3q;if(l.q<=0)delete T30.cart[k.k];document.activeElement?.blur?.();vender30();return}
  if(k.t3d){const s=+k.t3d,f=T30.f||hoy();T30.f=T30.per==='m'?(()=>{const d=dOf(f);return ymd(new Date(d.getFullYear(),d.getMonth()+s,1,12))})():addDays(f,T30.per==='s'?7*s:s);mov30();return}
@@ -2006,8 +2019,8 @@ document.addEventListener('input',e=>{if(!es30())return;const t=e.target,k=t.dat
  else if(t.id==='t3Per'){T30.per=t.value;T30.f='';mov30()}});
 $('#fT3G').addEventListener('submit',async e=>{e.preventDefault();const n=$('#t3GN').value.trim(),m=+$('#t3GM').value||0;if(!n||!m){$('#t3GE').textContent='Poné el valor y en qué gastaste.';return}
  const b=e.target.querySelector('.pri');b.disabled=true;try{await db.collection('gastos').add(docGasto($('#t3GF').value,n,m));$('#dlgT3G').close()}catch(err){$('#t3GE').textContent=errTxt(err)}b.disabled=false});
-$('#nav30').innerHTML=[['inicio','Inicio','M3 11l9-8 9 8v10h-6v-6H9v6H3z'],['vender','Vender','M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01'],['movimientos','Movimientos','M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4'],['deudas','Deudas','M3 6h18v12H3zM12 9.5v5M6 9h.01M18 15h.01'],['inventario','Inventario','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],['mas','Más','M4 6h16M4 12h16M4 18h16']].map(([h,t,d])=>`<a href="#${h}">${svg30(d)}<span>${t}</span></a>`).join('');
-T30={cart:{},cli:'',medio:'efectivo',per:'d',f:'',tab:'ingresos',dias:7,ok:null};
+$('#nav30').innerHTML='<p>Gestiona tu negocio</p>'+[['inicio','Inicio','M3 11l9-8 9 8v10h-6v-6H9v6H3z'],['vender','Vender','M3 3h9l9 9-9 9-9-9zM8 8h.01'],['movimientos','Balance','M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6'],['estadisticas','Estadísticas','M4 20v-5M10 20v-8M16 20v-6M21 20v-9M4 9l6-4 4 3 6-5',1],['deudas','Deudas','M3 6h18v12H3zM12 9.5v5M6 9h.01M18 15h.01'],['inventario','Inventario','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],['pedidos','Pedidos','M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',1],['reparto','Reparto','M2 6h12v10H2zM14 10h4l3 3v3h-7M7 19h.01M17 19h.01',1],['clientes','Clientes','M9 11a4 4 0 100-8 4 4 0 000 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M19 15c2 1 3 3 3 6',1],['mas','Más','M4 6h16M4 12h16M4 18h16']].map(([h,t,d,x])=>`<a href="#${h}"${x?' class="d"':''}>${svg30(d)}<span>${t}</span></a>`).join('');
+T30={cat:'',icat:'',cart:{},cli:'',medio:'efectivo',per:'d',f:'',tab:'ingresos',dias:7,ok:null};
 tema30();route();
 const COLS=[['despachos','des'],['checklist','chk'],['clientes','cli'],['productos','pro'],['movimientos','mov'],['pedidos','ped'],['stockmov','stk'],['cierres','cie']];
 let cfgCargada=false;
