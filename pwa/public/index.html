@@ -554,7 +554,7 @@ footer{font-size:13px;color:var(--mut);padding-block:20px;border-top:1px solid v
   <div id="eSaldo" class="mut"></div>
  </div>
  <label>Consulta, pedido o reclamo del cliente<textarea id="eConsulta" placeholder="Ej. pregunta por huevo de campo, se quejó de rotos…"></textarea></label>
- <div class="catbox">
+ <div class="catbox" style="display:none">
   <div class="dh" style="flex-wrap:wrap"><h3>Para la próxima visita</h3><label style="flex:0 1 180px">Próxima entrega<input type="date" id="eProxF"></label></div>
   <p class="mut" style="margin:0">Mostrale el catálogo y anotá lo que quiere para la próxima vez. Queda cargado como pedido.</p>
   <div class="cat" id="eDest"></div>
@@ -1077,7 +1077,7 @@ function renderInicio(){const el=$('#inicioBody');if(!USER){el.innerHTML='';retu
  else if(pf==='reparto'){const ph=ped(h),ruta=new Set([...ph.map(p=>p.clienteId),...delDia(h,cam).map(c=>c.id)]),vis=new Set(S.mov.filter(m=>m.fecha===h&&ruta.has(m.clienteId)).map(m=>m.clienteId)).size;
   const mine=S.mov.filter(m=>m.fecha===h&&m.repartidor===REP.nombre);
   k=K(vis+' de '+ruta.size,'Clientes visitados hoy','hl')+K(ph.length,'Pedidos para entregar')+K(cn(caj(ph)),'Cajones a cargar')+K(money(mine.filter(m=>m.medio==='efectivo').reduce((s,m)=>s+(+m.cobrado||0),0)),'Efectivo a rendir')+K(money(mine.filter(m=>m.medio==='transferencia').reduce((s,m)=>s+(+m.cobrado||0),0)),'Transferencias');
-  g=B('Empezar reparto','data-go="#reparto"','pri');const kd=destacados();if(kd.length)x=`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="${imgSrc(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`}
+  g=B('Empezar reparto','data-go="#reparto"','pri');const kd=[];if(kd.length)x=`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="${imgSrc(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`}
  else{const ph=ped(h),pm=ped(m1),{m}=stocks(),bajo=S.pro.filter(p=>p.estado!=='inactivo'&&+p.minimo&&(m[p.id]||0)<+p.minimo*(esHuevo(p)?12:1)),ing=S.stk.filter(s=>s.fecha===h&&s.tipo==='ingreso').length;
   const porCam={};for(const p of ph)porCam[p.camioneta||'Sin camioneta']=(porCam[p.camioneta||'Sin camioneta']||0)+caj([p]);
   const cams=camsDe(h),dsp=cams.filter(c=>['despachada','recibida'].includes(desOf(h,c)?.estado)).length;
@@ -1102,7 +1102,7 @@ function renderReparto(){{const el=$('#repMov'),f=$('#rFecha')?.value||hoy();if(
  // Quien no es repartidor puro pero tiene clientes a su nombre (Mati con la Berlingo desde 31/12): entra con su camioneta y su nombre.
  else if(USER&&S.cli.length&&!$('#rRep').value&&!renderReparto._auto){renderReparto._auto=1;const mc=S.cli.filter(c=>c.repartidor===USER.nombre&&c.camioneta),cnt={};for(const c of mc)cnt[c.camioneta]=(cnt[c.camioneta]||0)+1;const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(top){if(!$('#rCam').value)$('#rCam').value=top[0];$('#rRep').value=USER.nombre}}
  renderRepCarga();
- const kd=destacados();$('#repKeys').innerHTML=kd.length?`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="${imgSrc(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`:'';
+ const kd=[];/* GDL 2/1: sin catálogo con fotos en Reparto */$('#repKeys').innerHTML=kd.length?`<h3 style="margin:0 0 6px">Para vender esta semana</h3><div class="keys">${kd.map(p=>`<div>${p.foto?`<img src="${imgSrc(p.foto)}" alt="">`:`<span class="ic" aria-hidden="true">${icono(p)}</span>`}<b>${esc(p.nombre)}</b>${+p.p1?`<small>${money(+p.p1)}</small>`:''}</div>`).join('')}</div>`:'';
  const f=$('#rFecha').value||hoy(),cam=$('#rCam').value,sal=saldos(),rep=$('#rRep').value.trim();
  const peds=S.ped.filter(p=>p.fecha===f&&p.estado!=='cancelado'&&(!cam||p.camioneta===cam));
  const pedCli=new Set(peds.map(p=>p.clienteId));
@@ -1119,10 +1119,13 @@ function renderReparto(){{const el=$('#repMov'),f=$('#rFecha')?.value||hoy();if(
  const tr=mine.filter(x=>x.medio==='transferencia').reduce((s,x)=>s+(+x.cobrado||0),0);
  const fiado=mine.reduce((s,x)=>s+Math.max(0,(+x.total||0)-(+x.cobrado||0)),0);
  const carga={};for(const p of peds)for(const i of p.items||[])if(proById(i.productoId))carga[i.productoId]=(carga[i.productoId]||0)+baseOf(i);
- rAll=all;const dirQ=c=>c.direccion+(c.localidad?', '+c.localidad:c.zona?', '+c.zona:'')+', Buenos Aires, Argentina',tramos=[];for(let i=0;i<pend.length;i+=10)tramos.push(pend.slice(i,i+10));
+ // Google Maps solo arma el recorrido con direcciones que puede encontrar: calle con número o esquina ("X y Z").
+ // En el celular abre hasta 3 paradas intermedias por enlace, así que se arma de a 4 paradas.
+ const rutOk=c=>/\d/.test(c.direccion||'')||/\sy\s/i.test(c.direccion||''),noRut=pend.filter(c=>!rutOk(c)),pendR=pend.filter(rutOk);
+ rAll=all;const dirQ=c=>c.direccion+(c.localidad&&!normB(c.direccion).includes(normB(c.localidad))?', '+c.localidad:c.zona?', '+c.zona:'')+', Buenos Aires, Argentina',tramos=[];for(let i=0;i<pendR.length;i+=4)tramos.push(pendR.slice(i,i+4));
  const mapsUrl=t=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dirQ(t.at(-1)))+(t.length>1?'&waypoints='+encodeURIComponent(t.slice(0,-1).map(dirQ).join('|')):'');
  const cjCam=Object.entries(carga).filter(([id])=>esHuevo(proById(id))).reduce((s,[,b])=>s+b,0)/12;
- $('#rRes').innerHTML=`${cam?ocupHTML(cam,cjCam):''}${tramos.length?`<div class="acts" style="margin-block:10px">${tramos.map((t,i)=>`<a class="btn" href="${esc(mapsUrl(t))}" target="_blank" rel="noopener">🗺️ Recorrido ${tramos.length>1?(i+1)+' ':''}(${t.length} ${t.length===1?'parada':'paradas'})</a>`).join('')}</div><p class="mut" style="margin-top:0">Abre Google Maps con las paradas pendientes que tienen pedido, en el orden de la lista. Cambiá el orden con las flechas ↑ ↓.</p>`:''}<div class="kpis"><div class="kpi hl"><b>${hechos} de ${all.length}</b><span>Clientes visitados · ${esc(fmtD(f))}</span></div>
+ $('#rRes').innerHTML=`${cam?ocupHTML(cam,cjCam):''}${tramos.length?`<div class="acts" style="margin-block:10px">${tramos.map((t,i)=>`<a class="btn" href="${esc(mapsUrl(t))}" target="_blank" rel="noopener">🗺️ Recorrido ${tramos.length>1?(i+1)+' ':''}(${t.length} ${t.length===1?'parada':'paradas'})</a>`).join('')}</div><p class="mut" style="margin-top:0">Abre Google Maps con las paradas pendientes que tienen pedido, en el orden de la lista, de a 4. Cuando termines un tramo, abrí el siguiente. Cambiá el orden con las flechas ↑ ↓.</p>`:''}${noRut.length?`<p class="red" style="margin-top:0">No entran en el mapa porque la dirección no tiene número: ${noRut.map(c=>esc(c.nombre+' ('+(c.direccion||'sin dirección')+')')).join(', ')}.</p>`:''}<div class="kpis"><div class="kpi hl"><b>${hechos} de ${all.length}</b><span>Clientes visitados · ${esc(fmtD(f))}</span></div>
   <div class="kpi"><b>${money(ef)}</b><span>Efectivo a rendir${rep?' ('+esc(rep)+')':''}</span></div><div class="kpi"><b>${money(tr)}</b><span>Transferencias</span></div><div class="kpi ${fiado?'bad':''}"><b>${money(fiado)}</b><span>Quedó a cuenta</span></div></div>
   ${Object.keys(carga).length?`<div class="carga"><span style="background:none;padding-inline:0">Carga:</span>${Object.entries(carga).map(([id,b])=>`<span>${esc(stockTxt(proById(id),b))} ${esc(proById(id).nombre)}</span>`).join('')}</div>`:''}
   <div class="prog"><div class="fill" style="width:${all.length?hechos/all.length*100:0}%"></div></div>`;
@@ -1174,7 +1177,7 @@ function abrirVisita(id,pdId){
 function eLineas(){const c=cliById($('#eCli').value),pd=eCtx.pd;
  lineas($('#eHuevos'),$('#eExtras'),pd?[]:null,false,c);
  $('#ePed').innerHTML=pd&&(pd.items||[]).length?pd.items.map((i,n)=>`<label class="pi"><input type="checkbox" data-pi="${n}"><span>${esc(itemTxt(i))}</span></label>`).join(''):'<p class="mut" style="margin:0">Sin pedido cargado. Abrí “Agregar productos” y cargá lo que entregaste.</p>';
- $('#eTodo').style.display=pd?'':'none';$('#eMasW').open=!pd;$('#eMasT').textContent=pd?'Agregar o cambiar productos':'Agregar productos';
+ $('#eTodo').style.display=pd?'':'none';$('#eMasW').open=!pd;$('#eMasT').textContent=pd?'¿Pide algo más en el momento? Agregalo o cambialo':'¿Pide algo en el momento? Agregalo';
  const nx=proxEntrega(c,eCtx.fecha);$('#eProxF').value=nx;renderCatalogo(c)}
 function proxEntrega(c,f){const d=c?.dias||[];for(let i=1;i<=7;i++){const x=addDays(f,i);if(d.includes(dOf(x).getDay()))return x}return addDays(f,7)}
 function pedTick(n,on){const i=eCtx.pd?.items?.[n];if(!i)return;const r=$(`#eEntrega .it[data-id="${CSS.escape(i.productoId)}"]`);if(!r)return;
